@@ -1,0 +1,2270 @@
+'''
+...data recovered for H_{2}O in  sto-3g  basis
+
+---        Coupled-cluster at  ccsdtq  level       ---
+Hartree-Fock electronic energy -84.0575121595  Total energy -74.9626630861
+
+   cycle    energy       convergence
+---------------------------------------
+     0  -0.0454068892	 0.0095396415
+     1  -0.0484507610	 0.0030438719
+     2  -0.0501106758	 0.0016599148
+     3  -0.0502287974	 0.0001181216
+     4  -0.0502540093	 0.0000252119
+     5  -0.0502551174	 0.0000011080
+     6  -0.0502557125	 0.0000005952
+     7  -0.0502557671	 0.0000000545
+     8  -0.0502556845	 0.0000000825
+     9  -0.0502556651	 0.0000000194
+    10  -0.0502556621	 0.0000000030
+    11  -0.0502556620	 0.0000000002
+    12  -0.0502556622	 0.0000000002
+
+Final energy correction -0.0502556622 bohr
+Final corrected energy -75.0129187483 bohr
+
+Reference energy delta is -0.00000000
+
+Elapsed time is  440.840 s
+'''
+
+def cc_e(fs, gs, o, v, ts=None, td=None, tt=None, tq=None):
+
+    '''
+    ADE generated level [E] on 07 Jun 2026
+     for coupled-cluster method ccsdtq
+    '''
+
+    from numpy import einsum
+
+    # -0.25  <k,l||c,d> td(d,c,k,l)
+    E  = -0.25 * einsum('klcd,dckl->', gs[o,o,v,v], td)
+
+    # f(k,c) ts(c,k)
+    E += einsum('kc,ck->', fs[o,v], ts)
+
+    # 0.5  <k,l||c,d> ts(c,k) ts(d,l)
+    E += 0.5 * einsum('klcd,ck,dl->', gs[o,o,v,v], ts, ts)
+
+    return E
+
+def cc_s(fs, gs, o, v, ts=None, td=None, tt=None, tq=None):
+
+    '''
+    ADE generated level [S] on 07 Jun 2026
+    for coupled-cluster method ccsdtq
+    '''
+
+    from numpy import einsum, zeros_like
+    T = zeros_like(ts)
+
+    # f(a,i)		S_{1}	[0]
+    T += einsum('ai->ai', fs[v,o])
+
+    # f(k,c) td(a,c,i,k)		S_{2a}	[5]
+    T  += einsum('kc,acik->ai', fs[o,v], td)
+
+    # 0.5  <k,a||c,d> td(c,d,k,i)		S_{2b}	[15]
+    T  += 0.5 * einsum('kacd,cdki->ai', gs[o,v,v,v], td)
+
+    # -0.5  <k,l||c,i> td(c,a,k,l)		S_{2c}	[23]
+    T  += -0.5 * einsum('klci,cakl->ai', gs[o,o,v,o], td)
+
+    # f(a,c) ts(c,i)		S_{3a}	[1]
+    T  += einsum('ac,ci->ai', fs[v,v], ts)
+
+    # - f(k,i) ts(a,k)		S_{3b}	[2]
+    T  += -einsum('ki,ak->ai', fs[o,o], ts)
+
+    # <a,k||i,c> ts(c,k)		S_{3c}	[12]
+    T  += einsum('akic,ck->ai', gs[v,o,o,v], ts)
+
+    # -0.5  <l,k||c,d> ts(c,i) td(d,a,k,l)		S_{4a}	[32]
+    einsum_path =  ['einsum_path', (0, 2), (0, 1)]
+    T  += -0.5 * einsum('lkcd,ci,dakl->ai', gs[o,o,v,v], ts, td, optimize = einsum_path)
+
+    # -0.5  <l,k||c,d> ts(a,k) td(c,d,l,i)		S_{4b}	[36]
+    einsum_path =  ['einsum_path', (0, 2), (0, 1)]
+    T  += -0.5 * einsum('lkcd,ak,cdli->ai', gs[o,o,v,v], ts, td, optimize = einsum_path)
+
+    # <k,l||c,d> ts(c,k) td(d,a,l,i)		S_{4c}	[38]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    T  += einsum('klcd,ck,dali->ai', gs[o,o,v,v], ts, td, optimize = einsum_path)
+
+    # - f(k,c) ts(c,i) ts(a,k)		S_{5a}	[3]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    T  += -einsum('kc,ci,ak->ai', fs[o,v], ts, ts, optimize = einsum_path)
+
+    # <a,k||c,d> ts(c,i) ts(d,k)		S_{5b}	[17]
+    einsum_path =  ['einsum_path', (0, 2), (0, 1)]
+    T  += einsum('akcd,ci,dk->ai', gs[v,o,v,v], ts, ts, optimize = einsum_path)
+
+    # - <k,l||c,i> ts(c,k) ts(a,l)		S_{5c}	[24]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    T  += -einsum('klci,ck,al->ai', gs[o,o,v,o], ts, ts, optimize = einsum_path)
+
+    # - <l,k||c,d> ts(c,i) ts(d,k) ts(a,l)		S_{6}	[41]
+    einsum_path =  ['einsum_path', (0, 2), (0, 2), (0, 1)]
+    T  += -einsum('lkcd,ci,dk,al->ai', gs[o,o,v,v], ts, ts, ts, optimize = einsum_path)
+
+    # -0.25  <k,l||c,d> tt(a,d,c,i,k,l)		S_{7}	[31]
+    T  += -0.25 * einsum('klcd,adcikl->ai', gs[o,o,v,v], tt)
+
+    return T
+
+def cc_d(fs, gs, o, v, ts=None, td=None, tt=None, tq=None):
+
+    '''
+    ADE generated level [D] on 07 Jun 2026
+    for coupled-cluster method ccsdtq
+    '''
+
+    from numpy import einsum, zeros_like
+    T = zeros_like(td)
+
+    # <a,b||i,j>		D_{1}	[0]
+    T += einsum('abij->abij', gs[v,v,o,o])
+
+    # P(ab)  f(b,c) td(a,c,i,j)		D_{2a}	[1]
+    t  = einsum('bc,acij->abij', fs[v,v], td)
+    T += (t-einsum('abij->baij',t))
+
+    # -P(ij)  f(k,j) td(a,b,i,k)		D_{2b}	[2]
+    t  = -einsum('kj,abik->abij', fs[o,o], td)
+    T += (t-einsum('abij->abji',t))
+
+    # 0.5  <a,b||c,d> td(c,d,i,j)		D_{2c}	[8]
+    T  += 0.5 * einsum('abcd,cdij->abij', gs[v,v,v,v], td)
+
+    # 0.5  <k,l||i,j> td(a,b,k,l)		D_{2d}	[10]
+    T  += 0.5 * einsum('klij,abkl->abij', gs[o,o,o,o], td)
+
+    # P(ab) P(ij)  <a,k||i,c> td(c,b,k,j)		D_{2e}	[12]
+    t  = einsum('akic,cbkj->abij', gs[v,o,o,v], td)
+    T += (t-einsum('abij->abji',t)-einsum('abij->baij',t)+einsum('abij->baji',t))
+
+    # 0.25  <k,l||c,d> td(c,d,i,j) td(a,b,k,l)		D_{3a}	[34]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    T  += 0.25 * einsum('klcd,cdij,abkl->abij', gs[o,o,v,v], td, td, optimize = einsum_path)
+
+    #  P(ab)   <k,l||c,d> td(a,c,i,k) td(d,b,l,j)		D_{3b}	[38]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = einsum('klcd,acik,dblj->abij', gs[o,o,v,v], td, td, optimize = einsum_path)
+    T += (t-einsum('abij->baij',t))
+
+    # -0.5 P(ij)  <k,l||c,d> td(c,d,i,l) td(a,b,k,j)		D_{3c}	[37]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = -0.5 * einsum('klcd,cdil,abkj->abij', gs[o,o,v,v], td, td, optimize = einsum_path)
+    T += (t-einsum('abij->abji',t))
+
+    # -0.5 P(ab)  <l,k||c,d> td(a,c,i,j) td(d,b,k,l)		D_{3d}	[32]
+    einsum_path =  ['einsum_path', (0, 2), (0, 1)]
+    t  = -0.5 * einsum('lkcd,acij,dbkl->abij', gs[o,o,v,v], td, td, optimize = einsum_path)
+    T += (t-einsum('abij->baij',t))
+
+    # P(ij)  <a,b||c,j> ts(c,i)		D_{4a}	[6]
+    t  = einsum('abcj,ci->abij', gs[v,v,v,o], ts)
+    T += (t-einsum('abij->abji',t))
+
+    # -P(ab)  <k,b||i,j> ts(a,k)		D_{4b}	[7]
+    t  = -einsum('kbij,ak->abij', gs[o,v,o,o], ts)
+    T += (t-einsum('abij->baij',t))
+
+    # -P(ij)  f(k,c) ts(c,i) td(a,b,k,j)		D_{5a}	[3]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = -einsum('kc,ci,abkj->abij', fs[o,v], ts, td, optimize = einsum_path)
+    T += (t-einsum('abij->abji',t))
+
+    # -P(ab)  f(k,c) ts(a,k) td(c,b,i,j)		D_{5b}	[4]
+    einsum_path =  ['einsum_path', (0, 2), (0, 1)]
+    t  = -einsum('kc,ak,cbij->abij', fs[o,v], ts, td, optimize = einsum_path)
+    T += (t-einsum('abij->baij',t))
+
+    # P(ab) P(ij)  <a,k||c,d> ts(c,i) td(d,b,k,j)		D_{5c}	[17]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = einsum('akcd,ci,dbkj->abij', gs[v,o,v,v], ts, td, optimize = einsum_path)
+    T += (t-einsum('abij->abji',t)-einsum('abij->baij',t)+einsum('abij->baji',t))
+
+    # -P(ab) P(ij)  <k,l||i,c> ts(a,k) td(c,b,l,j)		D_{5d}	[25]
+    einsum_path =  ['einsum_path', (0, 2), (0, 1)]
+    t  = -einsum('klic,ak,cblj->abij', gs[o,o,o,v], ts, td, optimize = einsum_path)
+    T += (t-einsum('abij->abji',t)-einsum('abij->baij',t)+einsum('abij->baji',t))
+
+    # -0.5 P(ab)  <k,b||c,d> ts(a,k) td(c,d,i,j)		D_{5e}	[19]
+    einsum_path =  ['einsum_path', (0, 2), (0, 1)]
+    t  = -0.5 * einsum('kbcd,ak,cdij->abij', gs[o,v,v,v], ts, td, optimize = einsum_path)
+    T += (t-einsum('abij->baij',t))
+
+    # 0.5 P(ij)  <k,l||c,j> ts(c,i) td(a,b,k,l)		D_{5f}	[26]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = 0.5 * einsum('klcj,ci,abkl->abij', gs[o,o,v,o], ts, td, optimize = einsum_path)
+    T += (t-einsum('abij->abji',t))
+
+    # P(ab)  <k,a||c,d> ts(c,k) td(d,b,i,j)		D_{5g}	[16]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = einsum('kacd,ck,dbij->abij', gs[o,v,v,v], ts, td, optimize = einsum_path)
+    T += (t-einsum('abij->baij',t))
+
+    # -P(ij)  <k,l||c,i> ts(c,k) td(a,b,l,j)		D_{5h}	[24]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = -einsum('klci,ck,ablj->abij', gs[o,o,v,o], ts, td, optimize = einsum_path)
+    T += (t-einsum('abij->abji',t))
+
+    #    <a,b||c,d> ts(c,i) ts(d,j)		D_{6a}	[9]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    T  += einsum('abcd,ci,dj->abij', gs[v,v,v,v], ts, ts, optimize = einsum_path)
+
+    #    <k,l||i,j> ts(a,k) ts(b,l)		D_{6b}	[11]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    T  += einsum('klij,ak,bl->abij', gs[o,o,o,o], ts, ts, optimize = einsum_path)
+
+    # -P(ab) P(ij)  <b,k||j,c> ts(c,i) ts(a,k)		D_{6c}	[13]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = -einsum('bkjc,ci,ak->abij', gs[v,o,o,v], ts, ts, optimize = einsum_path)
+    T += (t-einsum('abij->abji',t)-einsum('abij->baij',t)+einsum('abij->baji',t))
+
+    # 0.5   <k,l||c,d> ts(c,i) ts(d,j) td(a,b,k,l)		D_{7a}	[47]
+    einsum_path =  ['einsum_path', (0, 1), (0, 2), (0, 1)]
+    T  += 0.5 * einsum('klcd,ci,dj,abkl->abij', gs[o,o,v,v], ts, ts, td, optimize = einsum_path)
+
+    # 0.5   <k,l||c,d> ts(a,k) ts(b,l) td(c,d,i,j)		D_{7b}	[45]
+    einsum_path =  ['einsum_path', (0, 3), (0, 2), (0, 1)]
+    T  += 0.5 * einsum('klcd,ak,bl,cdij->abij', gs[o,o,v,v], ts, ts, td, optimize = einsum_path)
+
+    # -P(ab) P(ij)  <k,l||c,d> ts(c,i) ts(a,k) td(d,b,l,j)		D_{7c}	[43]
+    einsum_path =  ['einsum_path', (0, 3), (0, 2), (0, 1)]
+    t  = -einsum('klcd,ci,ak,dblj->abij', gs[o,o,v,v], ts, ts, td, optimize = einsum_path)
+    T += (t-einsum('abij->abji',t)-einsum('abij->baij',t)+einsum('abij->baji',t))
+
+    # -P(ij)  <l,k||c,d> ts(c,i) ts(d,k) td(a,b,l,j)		D_{7d}	[41]
+    einsum_path =  ['einsum_path', (0, 2), (0, 2), (0, 1)]
+    t  = -einsum('lkcd,ci,dk,ablj->abij', gs[o,o,v,v], ts, ts, td, optimize = einsum_path)
+    T += (t-einsum('abij->abji',t))
+
+    # -P(ab)  <k,l||c,d> ts(c,k) ts(a,l) td(d,b,i,j)		D_{7e}	[49]
+    einsum_path =  ['einsum_path', (0, 1), (1, 2), (0, 1)]
+    t  = -einsum('klcd,ck,al,dbij->abij', gs[o,o,v,v], ts, ts, td, optimize = einsum_path)
+    T += (t-einsum('abij->baij',t))
+
+    # - P(ab)   <a,k||c,d> ts(c,i) ts(d,j) ts(b,k)		D_{8a}	[22]
+    einsum_path =  ['einsum_path', (0, 1), (0, 2), (0, 1)]
+    t  = -einsum('akcd,ci,dj,bk->abij', gs[v,o,v,v], ts, ts, ts, optimize = einsum_path)
+    T += (t-einsum('abij->baij',t))
+
+    #   P(ij)  <k,l||c,j> ts(c,i) ts(a,k) ts(b,l)		D_{8b}	[28]
+    einsum_path =  ['einsum_path', (0, 1), (0, 2), (0, 1)]
+    t  = einsum('klcj,ci,ak,bl->abij', gs[o,o,v,o], ts, ts, ts, optimize = einsum_path)
+    T += (t-einsum('abij->abji',t))
+
+    #     <k,l||c,d> ts(c,i) ts(d,j) ts(a,k) ts(b,l)		D_{9}	[51]
+    einsum_path =  ['einsum_path', (0, 1), (0, 3), (0, 2), (0, 1)]
+    T  += einsum('klcd,ci,dj,ak,bl->abij', gs[o,o,v,v], ts, ts, ts, ts, optimize = einsum_path)
+
+    # f(k,c) tt(a,b,c,i,j,k)		D_{10a}	[5]
+    T  += einsum('kc,abcijk->abij', fs[o,v], tt)
+
+    # 0.5 P(ab)  <k,a||c,d> tt(c,d,b,k,i,j)		D_{10b}	[15]
+    t  = 0.5 * einsum('kacd,cdbkij->abij', gs[o,v,v,v], tt)
+    T += (t-einsum('abij->baij',t))
+
+    # -0.5 P(ij)  <k,l||c,i> tt(c,a,b,k,l,j)		D_{10c}	[23]
+    t  = -0.5 * einsum('klci,cabklj->abij', gs[o,o,v,o], tt)
+    T += (t-einsum('abij->abji',t))
+
+    # <k,l||c,d> ts(c,k) tt(d,a,b,l,i,j)		D_{11a}	[38]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    T  += einsum('klcd,ck,dablij->abij', gs[o,o,v,v], ts, tt, optimize = einsum_path)
+
+    # -0.5 P(ab)  <l,k||c,d> ts(a,k) tt(c,d,b,l,i,j)		D_{11b}	[36]
+    einsum_path =  ['einsum_path', (0, 2), (0, 1)]
+    t  = -0.5 * einsum('lkcd,ak,cdblij->abij', gs[o,o,v,v], ts, tt, optimize = einsum_path)
+    T += (t-einsum('abij->baij',t))
+
+    # -0.5 P(ij)  <l,k||c,d> ts(c,i) tt(d,a,b,k,l,j)		D_{11c}	[32]
+    einsum_path =  ['einsum_path', (0, 2), (0, 1)]
+    t  = -0.5 * einsum('lkcd,ci,dabklj->abij', gs[o,o,v,v], ts, tt, optimize = einsum_path)
+    T += (t-einsum('abij->abji',t))
+
+    # -0.25  <k,l||c,d> tq(a,b,d,c,i,j,k,l)		D_{12}	[31]
+    T  += -0.25 * einsum('klcd,abdcijkl->abij', gs[o,o,v,v], tq)
+
+    return T
+
+def cc_t(fs, gs, o, v, ts=None, td=None, tt=None, tq=None):
+
+    '''
+    ADE generated level [T] on 07 Jun 2026
+    for coupled-cluster method ccsdtq
+    '''
+
+    from numpy import einsum, zeros_like
+    T = zeros_like(tt)
+
+    # P(a/bc) P(k/ij)  <b,c||d,k> td(a,d,i,j)		T_{1a}	[6]
+    t  = einsum('bcdk,adij->abcijk', gs[v,v,v,o], td)
+    T += (t-einsum('abcijk->abckji',t)-einsum('abcijk->abcikj',t)-
+         einsum('abcijk->bacijk',t)+einsum('abcijk->backji',t)+einsum('abcijk->bacikj',t)-
+         einsum('abcijk->cbaijk',t)+einsum('abcijk->cbakji',t)+einsum('abcijk->cbaikj',t))
+
+    # -P(c/ab) P(i/jk)  <l,c||j,k> td(a,b,i,l)		T_{1b}	[7]
+    t  = -einsum('lcjk,abil->abcijk', gs[o,v,o,o], td)
+    T += (t-einsum('abcijk->abcjik',t)-einsum('abcijk->abckji',t)-
+         einsum('abcijk->cbaijk',t)+einsum('abcijk->cbajik',t)+einsum('abcijk->cbakji',t)-
+         einsum('abcijk->acbijk',t)+einsum('abcijk->acbjik',t)+einsum('abcijk->acbkji',t))
+
+    # P(c/ab)  f(c,d) tt(a,b,d,i,j,k)		T_{2a}	[1]
+    t  = einsum('cd,abdijk->abcijk', fs[v,v], tt)
+    T += (t-einsum('abcijk->cbaijk',t)-einsum('abcijk->acbijk',t))
+
+    # -P(k/ij)  f(l,k) tt(a,b,c,i,j,l)		T_{2b}	[2]
+    t  = -einsum('lk,abcijl->abcijk', fs[o,o], tt)
+    T += (t-einsum('abcijk->abckji',t)-einsum('abcijk->abcikj',t))
+
+    # 0.5 P(c/ab)  <a,b||d,e> tt(d,e,c,i,j,k)		T_{2c}	[8]
+    t  = 0.5 * einsum('abde,decijk->abcijk', gs[v,v,v,v], tt)
+    T += (t-einsum('abcijk->cbaijk',t)-einsum('abcijk->acbijk',t))
+
+    # 0.5 P(k/ij)  <l,m||i,j> tt(a,b,c,l,m,k)		T_{2d}	[10]
+    t  = 0.5 * einsum('lmij,abclmk->abcijk', gs[o,o,o,o], tt)
+    T += (t-einsum('abcijk->abckji',t)-einsum('abcijk->abcikj',t))
+
+    # P(a/bc) P(i/jk)  <a,l||i,d> tt(d,b,c,l,j,k)		T_{2e}	[12]
+    t  = einsum('alid,dbcljk->abcijk', gs[v,o,o,v], tt)
+    T += (t-einsum('abcijk->abcjik',t)-einsum('abcijk->abckji',t)-
+         einsum('abcijk->bacijk',t)+einsum('abcijk->bacjik',t)+einsum('abcijk->backji',t)-
+         einsum('abcijk->cbaijk',t)+einsum('abcijk->cbajik',t)+einsum('abcijk->cbakji',t))
+
+    # -P(a/bc) P(k/ij)  f(l,d) td(a,d,i,j) td(b,c,l,k)		T_{3a}	[3]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = -einsum('ld,adij,bclk->abcijk', fs[o,v], td, td, optimize = einsum_path)
+    T += (t-einsum('abcijk->abckji',t)-einsum('abcijk->abcikj',t)-
+         einsum('abcijk->bacijk',t)+einsum('abcijk->backji',t)+einsum('abcijk->bacikj',t)-
+         einsum('abcijk->cbaijk',t)+einsum('abcijk->cbakji',t)+einsum('abcijk->cbaikj',t))
+
+    # P(abc) P(k/ij)  <b,l||d,e> td(a,d,i,j) td(e,c,l,k)		T_{3b}	[17]
+    einsum_path =  ['einsum_path', (0, 2), (0, 1)]
+    t  = einsum('blde,adij,eclk->abcijk', gs[v,o,v,v], td, td, optimize = einsum_path)
+    T += (t-einsum('abcijk->abckji',t)-einsum('abcijk->abcikj',t)-
+         einsum('abcijk->bacijk',t)+einsum('abcijk->backji',t)+einsum('abcijk->bacikj',t)-
+         einsum('abcijk->acbijk',t)+einsum('abcijk->acbkji',t)+einsum('abcijk->acbikj',t)-
+         einsum('abcijk->cbaijk',t)+einsum('abcijk->cbakji',t)+einsum('abcijk->cbaikj',t)+
+         einsum('abcijk->bcaijk',t)-einsum('abcijk->bcakji',t)-einsum('abcijk->bcaikj',t)+
+         einsum('abcijk->cabijk',t)-einsum('abcijk->cabkji',t)-einsum('abcijk->cabikj',t))
+
+    # -P(a/bc) P(ijk)  <l,m||d,j> td(a,d,i,l) td(b,c,m,k)		T_{3c}	[24]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = -einsum('lmdj,adil,bcmk->abcijk', gs[o,o,v,o], td, td, optimize = einsum_path)
+    T += (t-einsum('abcijk->abcjik',t)-einsum('abcijk->abcikj',t)-
+         einsum('abcijk->abckji',t)+einsum('abcijk->abcjki',t)+einsum('abcijk->abckij',t)-
+         einsum('abcijk->bacijk',t)+einsum('abcijk->bacjik',t)+einsum('abcijk->bacikj',t)+
+         einsum('abcijk->backji',t)-einsum('abcijk->bacjki',t)-einsum('abcijk->backij',t)-
+         einsum('abcijk->cbaijk',t)+einsum('abcijk->cbajik',t)+einsum('abcijk->cbaikj',t)+
+         einsum('abcijk->cbakji',t)-einsum('abcijk->cbajki',t)-einsum('abcijk->cbakij',t))
+
+    # -0.5 P(a/bc) P(k/ij)  <a,l||d,e> td(d,e,i,j) td(b,c,l,k)		T_{3d}	[18]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = -0.5 * einsum('alde,deij,bclk->abcijk', gs[v,o,v,v], td, td, optimize = einsum_path)
+    T += (t-einsum('abcijk->abckji',t)-einsum('abcijk->abcikj',t)-
+         einsum('abcijk->bacijk',t)+einsum('abcijk->backji',t)+einsum('abcijk->bacikj',t)-
+         einsum('abcijk->cbaijk',t)+einsum('abcijk->cbakji',t)+einsum('abcijk->cbaikj',t))
+
+    # 0.5 P(a/bc) P(k/ij)  <l,m||d,k> td(a,d,i,j) td(b,c,l,m)		T_{3e}	[26]
+    einsum_path =  ['einsum_path', (0, 2), (0, 1)]
+    t  = 0.5 * einsum('lmdk,adij,bclm->abcijk', gs[o,o,v,o], td, td, optimize = einsum_path)
+    T += (t-einsum('abcijk->abckji',t)-einsum('abcijk->abcikj',t)-
+         einsum('abcijk->bacijk',t)+einsum('abcijk->backji',t)+einsum('abcijk->bacikj',t)-
+         einsum('abcijk->cbaijk',t)+einsum('abcijk->cbakji',t)+einsum('abcijk->cbaikj',t))
+
+    # P(c/ab) P(i/jk)  <a,b||d,e> ts(d,i) td(e,c,j,k)		T_{4a}	[9]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = einsum('abde,di,ecjk->abcijk', gs[v,v,v,v], ts, td, optimize = einsum_path)
+    T += (t-einsum('abcijk->abcjik',t)-einsum('abcijk->abckji',t)-
+         einsum('abcijk->cbaijk',t)+einsum('abcijk->cbajik',t)+einsum('abcijk->cbakji',t)-
+         einsum('abcijk->acbijk',t)+einsum('abcijk->acbjik',t)+einsum('abcijk->acbkji',t))
+
+    # P(a/bc) P(k/ij)  <l,m||i,j> ts(a,l) td(b,c,m,k)		T_{4b}	[11]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = einsum('lmij,al,bcmk->abcijk', gs[o,o,o,o], ts, td, optimize = einsum_path)
+    T += (t-einsum('abcijk->abckji',t)-einsum('abcijk->abcikj',t)-
+         einsum('abcijk->bacijk',t)+einsum('abcijk->backji',t)+einsum('abcijk->bacikj',t)-
+         einsum('abcijk->cbaijk',t)+einsum('abcijk->cbakji',t)+einsum('abcijk->cbaikj',t))
+
+    # -P(b/ac) P(ijk)  <b,l||j,d> ts(d,i) td(a,c,l,k)		T_{4c}	[13]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = -einsum('bljd,di,aclk->abcijk', gs[v,o,o,v], ts, td, optimize = einsum_path)
+    T += (t-einsum('abcijk->abcjik',t)-einsum('abcijk->abcikj',t)-
+         einsum('abcijk->abckji',t)+einsum('abcijk->abcjki',t)+einsum('abcijk->abckij',t)-
+         einsum('abcijk->bacijk',t)+einsum('abcijk->bacjik',t)+einsum('abcijk->bacikj',t)+
+         einsum('abcijk->backji',t)-einsum('abcijk->bacjki',t)-einsum('abcijk->backij',t)-
+         einsum('abcijk->acbijk',t)+einsum('abcijk->acbjik',t)+einsum('abcijk->acbikj',t)+
+         einsum('abcijk->acbkji',t)-einsum('abcijk->acbjki',t)-einsum('abcijk->acbkij',t))
+
+    # -P(abc) P(i/jk)  <l,b||i,d> ts(a,l) td(d,c,j,k)		T_{4d}	[14]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = -einsum('lbid,al,dcjk->abcijk', gs[o,v,o,v], ts, td, optimize = einsum_path)
+    T += (t-einsum('abcijk->abcjik',t)-einsum('abcijk->abckji',t)-
+         einsum('abcijk->bacijk',t)+einsum('abcijk->bacjik',t)+einsum('abcijk->backji',t)-
+         einsum('abcijk->acbijk',t)+einsum('abcijk->acbjik',t)+einsum('abcijk->acbkji',t)-
+         einsum('abcijk->cbaijk',t)+einsum('abcijk->cbajik',t)+einsum('abcijk->cbakji',t)+
+         einsum('abcijk->bcaijk',t)-einsum('abcijk->bcajik',t)-einsum('abcijk->bcakji',t)+
+         einsum('abcijk->cabijk',t)-einsum('abcijk->cabjik',t)-einsum('abcijk->cabkji',t))
+
+    # P(a/bc) P(i/jk)  <l,m||d,e> td(a,d,i,l) tt(e,b,c,m,j,k)		T_{5a}	[38]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = einsum('lmde,adil,ebcmjk->abcijk', gs[o,o,v,v], td, tt, optimize = einsum_path)
+    T += (t-einsum('abcijk->abcjik',t)-einsum('abcijk->abckji',t)-
+         einsum('abcijk->bacijk',t)+einsum('abcijk->bacjik',t)+einsum('abcijk->backji',t)-
+         einsum('abcijk->cbaijk',t)+einsum('abcijk->cbajik',t)+einsum('abcijk->cbakji',t))
+
+    # -0.5 P(i/jk)  <l,m||d,e> td(d,e,i,m) tt(a,b,c,l,j,k)		T_{5b}	[37]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = -0.5 * einsum('lmde,deim,abcljk->abcijk', gs[o,o,v,v], td, tt, optimize = einsum_path)
+    T += (t-einsum('abcijk->abcjik',t)-einsum('abcijk->abckji',t))
+
+    # -0.5 P(a/bc)  <m,l||d,e> td(a,d,l,m) tt(e,b,c,i,j,k)		T_{5c}	[33]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = -0.5 * einsum('mlde,adlm,ebcijk->abcijk', gs[o,o,v,v], td, tt, optimize = einsum_path)
+    T += (t-einsum('abcijk->bacijk',t)-einsum('abcijk->cbaijk',t))
+
+    # -0.5 P(a/bc) P(k/ij)  <m,l||d,e> td(a,d,i,j) tt(e,b,c,l,m,k)		T_{5d}	[32]
+    einsum_path =  ['einsum_path', (0, 2), (0, 1)]
+    t  = -0.5 * einsum('mlde,adij,ebclmk->abcijk', gs[o,o,v,v], td, tt, optimize = einsum_path)
+    T += (t-einsum('abcijk->abckji',t)-einsum('abcijk->abcikj',t)-
+         einsum('abcijk->bacijk',t)+einsum('abcijk->backji',t)+einsum('abcijk->bacikj',t)-
+         einsum('abcijk->cbaijk',t)+einsum('abcijk->cbakji',t)+einsum('abcijk->cbaikj',t))
+
+    # -0.5 P(c/ab) P(i/jk)  <m,l||d,e> td(a,b,i,l) tt(d,e,c,m,j,k)		T_{5e}	[36]
+    einsum_path =  ['einsum_path', (0, 2), (0, 1)]
+    t  = -0.5 * einsum('mlde,abil,decmjk->abcijk', gs[o,o,v,v], td, tt, optimize = einsum_path)
+    T += (t-einsum('abcijk->abcjik',t)-einsum('abcijk->abckji',t)-
+         einsum('abcijk->cbaijk',t)+einsum('abcijk->cbajik',t)+einsum('abcijk->cbakji',t)-
+         einsum('abcijk->acbijk',t)+einsum('abcijk->acbjik',t)+einsum('abcijk->acbkji',t))
+
+    # 0.25 P(k/ij)  <l,m||d,e> td(d,e,i,j) tt(a,b,c,l,m,k)		T_{5f}	[34]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = 0.25 * einsum('lmde,deij,abclmk->abcijk', gs[o,o,v,v], td, tt, optimize = einsum_path)
+    T += (t-einsum('abcijk->abckji',t)-einsum('abcijk->abcikj',t))
+
+    # 0.25 P(c/ab)  <l,m||d,e> td(a,b,l,m) tt(d,e,c,i,j,k)		T_{5g}	[35]
+    einsum_path =  ['einsum_path', (0, 2), (0, 1)]
+    t  = 0.25 * einsum('lmde,ablm,decijk->abcijk', gs[o,o,v,v], td, tt, optimize = einsum_path)
+    T += (t-einsum('abcijk->cbaijk',t)-einsum('abcijk->acbijk',t))
+
+    # -P(i/jk)  f(l,d) ts(d,i) tt(a,b,c,l,j,k)		T_{6a}	[3]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = -einsum('ld,di,abcljk->abcijk', fs[o,v], ts, tt, optimize = einsum_path)
+    T += (t-einsum('abcijk->abcjik',t)-einsum('abcijk->abckji',t))
+
+    # -P(a/bc)  f(l,d) ts(a,l) tt(d,b,c,i,j,k)		T_{6b}	[4]
+    einsum_path =  ['einsum_path', (0, 2), (0, 1)]
+    t  = -einsum('ld,al,dbcijk->abcijk', fs[o,v], ts, tt, optimize = einsum_path)
+    T += (t-einsum('abcijk->bacijk',t)-einsum('abcijk->cbaijk',t))
+
+    # P(a/bc) P(i/jk)  <a,l||d,e> ts(d,i) tt(e,b,c,l,j,k)		T_{6c}	[17]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = einsum('alde,di,ebcljk->abcijk', gs[v,o,v,v], ts, tt, optimize = einsum_path)
+    T += (t-einsum('abcijk->abcjik',t)-einsum('abcijk->abckji',t)-
+         einsum('abcijk->bacijk',t)+einsum('abcijk->bacjik',t)+einsum('abcijk->backji',t)-
+         einsum('abcijk->cbaijk',t)+einsum('abcijk->cbajik',t)+einsum('abcijk->cbakji',t))
+
+    # -P(a/bc) P(i/jk)  <l,m||i,d> ts(a,l) tt(d,b,c,m,j,k)		T_{6d}	[25]
+    einsum_path =  ['einsum_path', (0, 2), (0, 1)]
+    t  = -einsum('lmid,al,dbcmjk->abcijk', gs[o,o,o,v], ts, tt, optimize = einsum_path)
+    T += (t-einsum('abcijk->abcjik',t)-einsum('abcijk->abckji',t)-
+         einsum('abcijk->bacijk',t)+einsum('abcijk->bacjik',t)+einsum('abcijk->backji',t)-
+         einsum('abcijk->cbaijk',t)+einsum('abcijk->cbajik',t)+einsum('abcijk->cbakji',t))
+
+    # P(a/bc)  <l,a||d,e> ts(d,l) tt(e,b,c,i,j,k)		T_{6e}	[16]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = einsum('lade,dl,ebcijk->abcijk', gs[o,v,v,v], ts, tt, optimize = einsum_path)
+    T += (t-einsum('abcijk->bacijk',t)-einsum('abcijk->cbaijk',t))
+
+    # -P(i/jk)  <l,m||d,i> ts(d,l) tt(a,b,c,m,j,k)		T_{6f}	[24]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = -einsum('lmdi,dl,abcmjk->abcijk', gs[o,o,v,o], ts, tt, optimize = einsum_path)
+    T += (t-einsum('abcijk->abcjik',t)-einsum('abcijk->abckji',t))
+
+    # -0.5 P(abc)  <l,b||d,e> ts(a,l) tt(d,e,c,i,j,k)		T_{6g}	[19]
+    einsum_path =  ['einsum_path', (0, 2), (0, 1)]
+    t  = -0.5 * einsum('lbde,al,decijk->abcijk', gs[o,v,v,v], ts, tt, optimize = einsum_path)
+    T += (t-einsum('abcijk->bacijk',t)-einsum('abcijk->acbijk',t)-
+         einsum('abcijk->cbaijk',t)+einsum('abcijk->bcaijk',t)+einsum('abcijk->cabijk',t))
+
+    # 0.5 P(ijk)  <l,m||d,j> ts(d,i) tt(a,b,c,l,m,k)		T_{6h}	[26]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = 0.5 * einsum('lmdj,di,abclmk->abcijk', gs[o,o,v,o], ts, tt, optimize = einsum_path)
+    T += (t-einsum('abcijk->abcjik',t)-einsum('abcijk->abcikj',t)-
+         einsum('abcijk->abckji',t)+einsum('abcijk->abcjki',t)+einsum('abcijk->abckij',t))
+
+    # -P(abc) P(i/jk)  <l,b||d,e> ts(d,i) ts(a,l) td(e,c,j,k)		T_{7a}	[21]
+    einsum_path =  ['einsum_path', (0, 1), (0, 2), (0, 1)]
+    t  = -einsum('lbde,di,al,ecjk->abcijk', gs[o,v,v,v], ts, ts, td, optimize = einsum_path)
+    T += (t-einsum('abcijk->abcjik',t)-einsum('abcijk->abckji',t)-
+         einsum('abcijk->bacijk',t)+einsum('abcijk->bacjik',t)+einsum('abcijk->backji',t)-
+         einsum('abcijk->acbijk',t)+einsum('abcijk->acbjik',t)+einsum('abcijk->acbkji',t)-
+         einsum('abcijk->cbaijk',t)+einsum('abcijk->cbajik',t)+einsum('abcijk->cbakji',t)+
+         einsum('abcijk->bcaijk',t)-einsum('abcijk->bcajik',t)-einsum('abcijk->bcakji',t)+
+         einsum('abcijk->cabijk',t)-einsum('abcijk->cabjik',t)-einsum('abcijk->cabkji',t))
+
+    # P(a/bc) P(ijk)  <l,m||d,j> ts(d,i) ts(a,l) td(b,c,m,k)		T_{7b}	[28]
+    einsum_path =  ['einsum_path', (0, 1), (0, 2), (0, 1)]
+    t  = einsum('lmdj,di,al,bcmk->abcijk', gs[o,o,v,o], ts, ts, td, optimize = einsum_path)
+    T += (t-einsum('abcijk->abcjik',t)-einsum('abcijk->abcikj',t)-
+         einsum('abcijk->abckji',t)+einsum('abcijk->abcjki',t)+einsum('abcijk->abckij',t)-
+         einsum('abcijk->bacijk',t)+einsum('abcijk->bacjik',t)+einsum('abcijk->bacikj',t)+
+         einsum('abcijk->backji',t)-einsum('abcijk->bacjki',t)-einsum('abcijk->backij',t)-
+         einsum('abcijk->cbaijk',t)+einsum('abcijk->cbajik',t)+einsum('abcijk->cbaikj',t)+
+         einsum('abcijk->cbakji',t)-einsum('abcijk->cbajki',t)-einsum('abcijk->cbakij',t))
+
+    # - P(a/bc) P(k/ij)  <a,l||d,e> ts(d,i) ts(e,j) td(b,c,l,k)		T_{7c}	[22]
+    einsum_path =  ['einsum_path', (0, 1), (0, 2), (0, 1)]
+    t  = -einsum('alde,di,ej,bclk->abcijk', gs[v,o,v,v], ts, ts, td, optimize = einsum_path)
+    T += (t-einsum('abcijk->abckji',t)-einsum('abcijk->abcikj',t)-
+         einsum('abcijk->bacijk',t)+einsum('abcijk->backji',t)+einsum('abcijk->bacikj',t)-
+         einsum('abcijk->cbaijk',t)+einsum('abcijk->cbakji',t)+einsum('abcijk->cbaikj',t))
+
+    #  P(c/ab) P(i/jk)  <l,m||i,d> ts(a,l) ts(b,m) td(d,c,j,k)		T_{7d}	[30]
+    einsum_path =  ['einsum_path', (0, 1), (0, 2), (0, 1)]
+    t  = einsum('lmid,al,bm,dcjk->abcijk', gs[o,o,o,v], ts, ts, td, optimize = einsum_path)
+    T += (t-einsum('abcijk->abcjik',t)-einsum('abcijk->abckji',t)-
+         einsum('abcijk->cbaijk',t)+einsum('abcijk->cbajik',t)+einsum('abcijk->cbakji',t)-
+         einsum('abcijk->acbijk',t)+einsum('abcijk->acbjik',t)+einsum('abcijk->acbkji',t))
+
+    # -P(a/bc) P(k/ij)  <l,m||d,e> ts(d,l) td(a,e,i,j) td(b,c,m,k)		T_{8a}	[50]
+    einsum_path =  ['einsum_path', (0, 1), (0, 2), (0, 1)]
+    t  = -einsum('lmde,dl,aeij,bcmk->abcijk', gs[o,o,v,v], ts, td, td, optimize = einsum_path)
+    T += (t-einsum('abcijk->abckji',t)-einsum('abcijk->abcikj',t)-
+         einsum('abcijk->bacijk',t)+einsum('abcijk->backji',t)+einsum('abcijk->bacikj',t)-
+         einsum('abcijk->cbaijk',t)+einsum('abcijk->cbakji',t)+einsum('abcijk->cbaikj',t))
+
+    # -P(a/bc) P(ijk)  <m,l||d,e> ts(d,i) td(a,e,l,j) td(b,c,m,k)		T_{8b}	[41]
+    einsum_path =  ['einsum_path', (0, 2), (0, 2), (0, 1)]
+    t  = -einsum('mlde,di,aelj,bcmk->abcijk', gs[o,o,v,v], ts, td, td, optimize = einsum_path)
+    T += (t-einsum('abcijk->abcjik',t)-einsum('abcijk->abcikj',t)-
+         einsum('abcijk->abckji',t)+einsum('abcijk->abcjki',t)+einsum('abcijk->abckij',t)-
+         einsum('abcijk->bacijk',t)+einsum('abcijk->bacjik',t)+einsum('abcijk->bacikj',t)+
+         einsum('abcijk->backji',t)-einsum('abcijk->bacjki',t)-einsum('abcijk->backij',t)-
+         einsum('abcijk->cbaijk',t)+einsum('abcijk->cbajik',t)+einsum('abcijk->cbaikj',t)+
+         einsum('abcijk->cbakji',t)-einsum('abcijk->cbajki',t)-einsum('abcijk->cbakij',t))
+
+    # -P(abc) P(k/ij)  <l,m||d,e> ts(a,l) td(d,b,i,j) td(e,c,m,k)		T_{8c}	[44]
+    einsum_path =  ['einsum_path', (0, 3), (0, 2), (0, 1)]
+    t  = -einsum('lmde,al,dbij,ecmk->abcijk', gs[o,o,v,v], ts, td, td, optimize = einsum_path)
+    T += (t-einsum('abcijk->abckji',t)-einsum('abcijk->abcikj',t)-
+         einsum('abcijk->bacijk',t)+einsum('abcijk->backji',t)+einsum('abcijk->bacikj',t)-
+         einsum('abcijk->acbijk',t)+einsum('abcijk->acbkji',t)+einsum('abcijk->acbikj',t)-
+         einsum('abcijk->cbaijk',t)+einsum('abcijk->cbakji',t)+einsum('abcijk->cbaikj',t)+
+         einsum('abcijk->bcaijk',t)-einsum('abcijk->bcakji',t)-einsum('abcijk->bcaikj',t)+
+         einsum('abcijk->cabijk',t)-einsum('abcijk->cabkji',t)-einsum('abcijk->cabikj',t))
+
+    # 0.5 P(a/bc) P(i/jk)  <l,m||d,e> ts(d,i) td(e,a,j,k) td(b,c,l,m)		T_{8d}	[47]
+    einsum_path =  ['einsum_path', (0, 1), (1, 2), (0, 1)]
+    t  = 0.5 * einsum('lmde,di,eajk,bclm->abcijk', gs[o,o,v,v], ts, td, td, optimize = einsum_path)
+    T += (t-einsum('abcijk->abcjik',t)-einsum('abcijk->abckji',t)-
+         einsum('abcijk->bacijk',t)+einsum('abcijk->bacjik',t)+einsum('abcijk->backji',t)-
+         einsum('abcijk->cbaijk',t)+einsum('abcijk->cbajik',t)+einsum('abcijk->cbakji',t))
+
+    # 0.5 P(a/bc) P(k/ij)  <l,m||d,e> ts(a,l) td(d,e,i,j) td(b,c,m,k)		T_{8e}	[46]
+    einsum_path =  ['einsum_path', (0, 2), (0, 2), (0, 1)]
+    t  = 0.5 * einsum('lmde,al,deij,bcmk->abcijk', gs[o,o,v,v], ts, td, td, optimize = einsum_path)
+    T += (t-einsum('abcijk->abckji',t)-einsum('abcijk->abcikj',t)-
+         einsum('abcijk->bacijk',t)+einsum('abcijk->backji',t)+einsum('abcijk->bacikj',t)-
+         einsum('abcijk->cbaijk',t)+einsum('abcijk->cbakji',t)+einsum('abcijk->cbaikj',t))
+
+    # -P(i/jk)  <m,l||d,e> ts(d,i) ts(e,l) tt(a,b,c,m,j,k)		T_{9a}	[41]
+    einsum_path =  ['einsum_path', (0, 2), (0, 2), (0, 1)]
+    t  = -einsum('mlde,di,el,abcmjk->abcijk', gs[o,o,v,v], ts, ts, tt, optimize = einsum_path)
+    T += (t-einsum('abcijk->abcjik',t)-einsum('abcijk->abckji',t))
+
+    # -P(a/bc)  <l,m||d,e> ts(d,l) ts(a,m) tt(e,b,c,i,j,k)		T_{9b}	[49]
+    einsum_path =  ['einsum_path', (0, 1), (1, 2), (0, 1)]
+    t  = -einsum('lmde,dl,am,ebcijk->abcijk', gs[o,o,v,v], ts, ts, tt, optimize = einsum_path)
+    T += (t-einsum('abcijk->bacijk',t)-einsum('abcijk->cbaijk',t))
+
+    # 0.5 P(k/ij)  <l,m||d,e> ts(d,i) ts(e,j) tt(a,b,c,l,m,k)		T_{9c}	[47]
+    einsum_path =  ['einsum_path', (0, 1), (0, 2), (0, 1)]
+    t  = 0.5 * einsum('lmde,di,ej,abclmk->abcijk', gs[o,o,v,v], ts, ts, tt, optimize = einsum_path)
+    T += (t-einsum('abcijk->abckji',t)-einsum('abcijk->abcikj',t))
+
+    # 0.5 P(c/ab)  <l,m||d,e> ts(a,l) ts(b,m) tt(d,e,c,i,j,k)		T_{9d}	[45]
+    einsum_path =  ['einsum_path', (0, 3), (0, 2), (0, 1)]
+    t  = 0.5 * einsum('lmde,al,bm,decijk->abcijk', gs[o,o,v,v], ts, ts, tt, optimize = einsum_path)
+    T += (t-einsum('abcijk->cbaijk',t)-einsum('abcijk->acbijk',t))
+
+    # -P(a/bc) P(i/jk)  <l,m||d,e> ts(d,i) ts(a,l) tt(e,b,c,m,j,k)		T_{9e}	[43]
+    einsum_path =  ['einsum_path', (0, 3), (0, 2), (0, 1)]
+    t  = -einsum('lmde,di,al,ebcmjk->abcijk', gs[o,o,v,v], ts, ts, tt, optimize = einsum_path)
+    T += (t-einsum('abcijk->abcjik',t)-einsum('abcijk->abckji',t)-
+         einsum('abcijk->bacijk',t)+einsum('abcijk->bacjik',t)+einsum('abcijk->backji',t)-
+         einsum('abcijk->cbaijk',t)+einsum('abcijk->cbajik',t)+einsum('abcijk->cbakji',t))
+
+    #  P(a/bc) P(k/ij)  <l,m||d,e> ts(d,i) ts(e,j) ts(a,l) td(b,c,m,k)		T_{10a}	[51]
+    einsum_path =  ['einsum_path', (0, 1), (0, 3), (0, 2), (0, 1)]
+    t  = einsum('lmde,di,ej,al,bcmk->abcijk', gs[o,o,v,v], ts, ts, ts, td, optimize = einsum_path)
+    T += (t-einsum('abcijk->abckji',t)-einsum('abcijk->abcikj',t)-
+         einsum('abcijk->bacijk',t)+einsum('abcijk->backji',t)+einsum('abcijk->bacikj',t)-
+         einsum('abcijk->cbaijk',t)+einsum('abcijk->cbakji',t)+einsum('abcijk->cbaikj',t))
+
+    #  P(c/ab) P(i/jk)  <l,m||d,e> ts(d,i) ts(a,l) ts(b,m) td(e,c,j,k)		T_{10b}	[53]
+    einsum_path =  ['einsum_path', (0, 1), (0, 3), (0, 2), (0, 1)]
+    t  = einsum('lmde,di,al,bm,ecjk->abcijk', gs[o,o,v,v], ts, ts, ts, td, optimize = einsum_path)
+    T += (t-einsum('abcijk->abcjik',t)-einsum('abcijk->abckji',t)-
+         einsum('abcijk->cbaijk',t)+einsum('abcijk->cbajik',t)+einsum('abcijk->cbakji',t)-
+         einsum('abcijk->acbijk',t)+einsum('abcijk->acbjik',t)+einsum('abcijk->acbkji',t))
+
+    # f(l,d) tq(a,b,c,d,i,j,k,l)		T_{11a}	[5]
+    T  += einsum('ld,abcdijkl->abcijk', fs[o,v], tq)
+
+    # 0.5 P(a/bc)  <l,a||d,e> tq(d,e,b,c,l,i,j,k)		T_{11b}	[15]
+    t  = 0.5 * einsum('lade,debclijk->abcijk', gs[o,v,v,v], tq)
+    T += (t-einsum('abcijk->bacijk',t)-einsum('abcijk->cbaijk',t))
+
+    # -0.5 P(i/jk)  <l,m||d,i> tq(d,a,b,c,l,m,j,k)		T_{11c}	[23]
+    t  = -0.5 * einsum('lmdi,dabclmjk->abcijk', gs[o,o,v,o], tq)
+    T += (t-einsum('abcijk->abcjik',t)-einsum('abcijk->abckji',t))
+
+    # <l,m||d,e> ts(d,l) tq(e,a,b,c,m,i,j,k)		T_{12a}	[38]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    T  += einsum('lmde,dl,eabcmijk->abcijk', gs[o,o,v,v], ts, tq, optimize = einsum_path)
+
+    # -0.5 P(i/jk)  <m,l||d,e> ts(d,i) tq(e,a,b,c,l,m,j,k)		T_{12b}	[32]
+    einsum_path =  ['einsum_path', (0, 2), (0, 1)]
+    t  = -0.5 * einsum('mlde,di,eabclmjk->abcijk', gs[o,o,v,v], ts, tq, optimize = einsum_path)
+    T += (t-einsum('abcijk->abcjik',t)-einsum('abcijk->abckji',t))
+
+    # -0.5 P(a/bc)  <m,l||d,e> ts(a,l) tq(d,e,b,c,m,i,j,k)		T_{12c}	[36]
+    einsum_path =  ['einsum_path', (0, 2), (0, 1)]
+    t  = -0.5 * einsum('mlde,al,debcmijk->abcijk', gs[o,o,v,v], ts, tq, optimize = einsum_path)
+    T += (t-einsum('abcijk->bacijk',t)-einsum('abcijk->cbaijk',t))
+
+    return T
+
+def cc_q(fs, gs, o, v, ts=None, td=None, tt=None, tq=None):
+
+    '''
+    ADE generated level [Q] on 07 Jun 2026
+    for coupled-cluster method ccsdtq
+    '''
+
+    from numpy import einsum, zeros_like
+    T = zeros_like(tq)
+
+    # P(ab/cd) P(l/ijk)  <c,d||e,l> tt(a,b,e,i,j,k)		Q_{1a}	[6]
+    t  = einsum('cdel,abeijk->abcdijkl', gs[v,v,v,o], tt)
+    T += (t-einsum('abcdijkl->abcdljki',t)-einsum('abcdijkl->abcdilkj',t)-
+         einsum('abcdijkl->abcdijlk',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadljki',t)+einsum('abcdijkl->cbadilkj',t)+
+         einsum('abcdijkl->cbadijlk',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcaljki',t)+einsum('abcdijkl->dbcailkj',t)+
+         einsum('abcdijkl->dbcaijlk',t)-einsum('abcdijkl->acbdijkl',t)+
+         einsum('abcdijkl->acbdljki',t)+einsum('abcdijkl->acbdilkj',t)+
+         einsum('abcdijkl->acbdijlk',t)-einsum('abcdijkl->adcbijkl',t)+
+         einsum('abcdijkl->adcbljki',t)+einsum('abcdijkl->adcbilkj',t)+
+         einsum('abcdijkl->adcbijlk',t)+einsum('abcdijkl->cdabijkl',t)-
+         einsum('abcdijkl->cdabljki',t)-einsum('abcdijkl->cdabilkj',t)-
+         einsum('abcdijkl->cdabijlk',t))
+
+    # -P(d/abc) P(ij/kl)  <m,d||k,l> tt(a,b,c,i,j,m)		Q_{1b}	[7]
+    t  = -einsum('mdkl,abcijm->abcdijkl', gs[o,v,o,o], tt)
+    T += (t-einsum('abcdijkl->abcdkjil',t)-einsum('abcdijkl->abcdljki',t)-
+         einsum('abcdijkl->abcdikjl',t)-einsum('abcdijkl->abcdilkj',t)+
+         einsum('abcdijkl->abcdklij',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcakjil',t)+einsum('abcdijkl->dbcaljki',t)+
+         einsum('abcdijkl->dbcaikjl',t)+einsum('abcdijkl->dbcailkj',t)-
+         einsum('abcdijkl->dbcaklij',t)-einsum('abcdijkl->adcbijkl',t)+
+         einsum('abcdijkl->adcbkjil',t)+einsum('abcdijkl->adcbljki',t)+
+         einsum('abcdijkl->adcbikjl',t)+einsum('abcdijkl->adcbilkj',t)-
+         einsum('abcdijkl->adcbklij',t)-einsum('abcdijkl->abdcijkl',t)+
+         einsum('abcdijkl->abdckjil',t)+einsum('abcdijkl->abdcljki',t)+
+         einsum('abcdijkl->abdcikjl',t)+einsum('abcdijkl->abdcilkj',t)-
+         einsum('abcdijkl->abdcklij',t))
+
+    # P(d/abc)  f(d,e) tq(a,b,c,e,i,j,k,l)		Q_{2a}	[1]
+    t  = einsum('de,abceijkl->abcdijkl', fs[v,v], tq)
+    T += (t-einsum('abcdijkl->dbcaijkl',t)-einsum('abcdijkl->adcbijkl',t)-
+         einsum('abcdijkl->abdcijkl',t))
+
+    # -P(l/ijk)  f(m,l) tq(a,b,c,d,i,j,k,m)		Q_{2b}	[2]
+    t  = -einsum('ml,abcdijkm->abcdijkl', fs[o,o], tq)
+    T += (t-einsum('abcdijkl->abcdljki',t)-einsum('abcdijkl->abcdilkj',t)-
+         einsum('abcdijkl->abcdijlk',t))
+
+    # 0.5 P(ab/cd)  <a,b||e,f> tq(e,f,c,d,i,j,k,l)		Q_{2c}	[8]
+    t  = 0.5 * einsum('abef,efcdijkl->abcdijkl', gs[v,v,v,v], tq)
+    T += (t-einsum('abcdijkl->cbadijkl',t)-einsum('abcdijkl->dbcaijkl',t)-
+         einsum('abcdijkl->acbdijkl',t)-einsum('abcdijkl->adcbijkl',t)+
+         einsum('abcdijkl->cdabijkl',t))
+
+    # 0.5 P(ij/kl)  <m,n||i,j> tq(a,b,c,d,m,n,k,l)		Q_{2d}	[10]
+    t  = 0.5 * einsum('mnij,abcdmnkl->abcdijkl', gs[o,o,o,o], tq)
+    T += (t-einsum('abcdijkl->abcdkjil',t)-einsum('abcdijkl->abcdljki',t)-
+         einsum('abcdijkl->abcdikjl',t)-einsum('abcdijkl->abcdilkj',t)+
+         einsum('abcdijkl->abcdklij',t))
+
+    # P(a/bcd) P(i/jkl)  <a,m||i,e> tq(e,b,c,d,m,j,k,l)		Q_{2e}	[12]
+    t  = einsum('amie,ebcdmjkl->abcdijkl', gs[v,o,o,v], tq)
+    T += (t-einsum('abcdijkl->abcdjikl',t)-einsum('abcdijkl->abcdkjil',t)-
+         einsum('abcdijkl->abcdljki',t)-einsum('abcdijkl->bacdijkl',t)+
+         einsum('abcdijkl->bacdjikl',t)+einsum('abcdijkl->bacdkjil',t)+
+         einsum('abcdijkl->bacdljki',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadjikl',t)+einsum('abcdijkl->cbadkjil',t)+
+         einsum('abcdijkl->cbadljki',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcajikl',t)+einsum('abcdijkl->dbcakjil',t)+
+         einsum('abcdijkl->dbcaljki',t))
+
+    # P(ab/cd) P(i/jkl)  <a,b||e,f> ts(e,i) tt(f,c,d,j,k,l)		Q_{3a}	[9]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = einsum('abef,ei,fcdjkl->abcdijkl', gs[v,v,v,v], ts, tt, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdjikl',t)-einsum('abcdijkl->abcdkjil',t)-
+         einsum('abcdijkl->abcdljki',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadjikl',t)+einsum('abcdijkl->cbadkjil',t)+
+         einsum('abcdijkl->cbadljki',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcajikl',t)+einsum('abcdijkl->dbcakjil',t)+
+         einsum('abcdijkl->dbcaljki',t)-einsum('abcdijkl->acbdijkl',t)+
+         einsum('abcdijkl->acbdjikl',t)+einsum('abcdijkl->acbdkjil',t)+
+         einsum('abcdijkl->acbdljki',t)-einsum('abcdijkl->adcbijkl',t)+
+         einsum('abcdijkl->adcbjikl',t)+einsum('abcdijkl->adcbkjil',t)+
+         einsum('abcdijkl->adcbljki',t)+einsum('abcdijkl->cdabijkl',t)-
+         einsum('abcdijkl->cdabjikl',t)-einsum('abcdijkl->cdabkjil',t)-
+         einsum('abcdijkl->cdabljki',t))
+
+    # P(a/bcd) P(ij/kl)  <m,n||i,j> ts(a,m) tt(b,c,d,n,k,l)		Q_{3b}	[11]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = einsum('mnij,am,bcdnkl->abcdijkl', gs[o,o,o,o], ts, tt, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdkjil',t)-einsum('abcdijkl->abcdljki',t)-
+         einsum('abcdijkl->abcdikjl',t)-einsum('abcdijkl->abcdilkj',t)+
+         einsum('abcdijkl->abcdklij',t)-einsum('abcdijkl->bacdijkl',t)+
+         einsum('abcdijkl->bacdkjil',t)+einsum('abcdijkl->bacdljki',t)+
+         einsum('abcdijkl->bacdikjl',t)+einsum('abcdijkl->bacdilkj',t)-
+         einsum('abcdijkl->bacdklij',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadkjil',t)+einsum('abcdijkl->cbadljki',t)+
+         einsum('abcdijkl->cbadikjl',t)+einsum('abcdijkl->cbadilkj',t)-
+         einsum('abcdijkl->cbadklij',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcakjil',t)+einsum('abcdijkl->dbcaljki',t)+
+         einsum('abcdijkl->dbcaikjl',t)+einsum('abcdijkl->dbcailkj',t)-
+         einsum('abcdijkl->dbcaklij',t))
+
+    # -P(b/acd) P(i/j/kl)  <b,m||j,e> ts(e,i) tt(a,c,d,m,k,l)		Q_{3c}	[13]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = -einsum('bmje,ei,acdmkl->abcdijkl', gs[v,o,o,v], ts, tt, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdkjil',t)-einsum('abcdijkl->abcdljki',t)-
+         einsum('abcdijkl->abcdjikl',t)-einsum('abcdijkl->abcdikjl',t)-
+         einsum('abcdijkl->abcdilkj',t)+einsum('abcdijkl->abcdklij',t)+
+         einsum('abcdijkl->abcdlkji',t)+einsum('abcdijkl->abcdkijl',t)+
+         einsum('abcdijkl->abcdlikj',t)+einsum('abcdijkl->abcdjkil',t)+
+         einsum('abcdijkl->abcdjlki',t)-einsum('abcdijkl->bacdijkl',t)+
+         einsum('abcdijkl->bacdkjil',t)+einsum('abcdijkl->bacdljki',t)+
+         einsum('abcdijkl->bacdjikl',t)+einsum('abcdijkl->bacdikjl',t)+
+         einsum('abcdijkl->bacdilkj',t)-einsum('abcdijkl->bacdklij',t)-
+         einsum('abcdijkl->bacdlkji',t)-einsum('abcdijkl->bacdkijl',t)-
+         einsum('abcdijkl->bacdlikj',t)-einsum('abcdijkl->bacdjkil',t)-
+         einsum('abcdijkl->bacdjlki',t)-einsum('abcdijkl->acbdijkl',t)+
+         einsum('abcdijkl->acbdkjil',t)+einsum('abcdijkl->acbdljki',t)+
+         einsum('abcdijkl->acbdjikl',t)+einsum('abcdijkl->acbdikjl',t)+
+         einsum('abcdijkl->acbdilkj',t)-einsum('abcdijkl->acbdklij',t)-
+         einsum('abcdijkl->acbdlkji',t)-einsum('abcdijkl->acbdkijl',t)-
+         einsum('abcdijkl->acbdlikj',t)-einsum('abcdijkl->acbdjkil',t)-
+         einsum('abcdijkl->acbdjlki',t)-einsum('abcdijkl->adcbijkl',t)+
+         einsum('abcdijkl->adcbkjil',t)+einsum('abcdijkl->adcbljki',t)+
+         einsum('abcdijkl->adcbjikl',t)+einsum('abcdijkl->adcbikjl',t)+
+         einsum('abcdijkl->adcbilkj',t)-einsum('abcdijkl->adcbklij',t)-
+         einsum('abcdijkl->adcblkji',t)-einsum('abcdijkl->adcbkijl',t)-
+         einsum('abcdijkl->adcblikj',t)-einsum('abcdijkl->adcbjkil',t)-
+         einsum('abcdijkl->adcbjlki',t))
+
+    # -P(a/b/cd) P(i/jkl)  <m,b||i,e> ts(a,m) tt(e,c,d,j,k,l)		Q_{3d}	[14]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = -einsum('mbie,am,ecdjkl->abcdijkl', gs[o,v,o,v], ts, tt, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdjikl',t)-einsum('abcdijkl->abcdkjil',t)-
+         einsum('abcdijkl->abcdljki',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadjikl',t)+einsum('abcdijkl->cbadkjil',t)+
+         einsum('abcdijkl->cbadljki',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcajikl',t)+einsum('abcdijkl->dbcakjil',t)+
+         einsum('abcdijkl->dbcaljki',t)-einsum('abcdijkl->bacdijkl',t)+
+         einsum('abcdijkl->bacdjikl',t)+einsum('abcdijkl->bacdkjil',t)+
+         einsum('abcdijkl->bacdljki',t)-einsum('abcdijkl->acbdijkl',t)+
+         einsum('abcdijkl->acbdjikl',t)+einsum('abcdijkl->acbdkjil',t)+
+         einsum('abcdijkl->acbdljki',t)-einsum('abcdijkl->adcbijkl',t)+
+         einsum('abcdijkl->adcbjikl',t)+einsum('abcdijkl->adcbkjil',t)+
+         einsum('abcdijkl->adcbljki',t)+einsum('abcdijkl->cdabijkl',t)-
+         einsum('abcdijkl->cdabjikl',t)-einsum('abcdijkl->cdabkjil',t)-
+         einsum('abcdijkl->cdabljki',t)+einsum('abcdijkl->dcbaijkl',t)-
+         einsum('abcdijkl->dcbajikl',t)-einsum('abcdijkl->dcbakjil',t)-
+         einsum('abcdijkl->dcbaljki',t)+einsum('abcdijkl->cabdijkl',t)-
+         einsum('abcdijkl->cabdjikl',t)-einsum('abcdijkl->cabdkjil',t)-
+         einsum('abcdijkl->cabdljki',t)+einsum('abcdijkl->dacbijkl',t)-
+         einsum('abcdijkl->dacbjikl',t)-einsum('abcdijkl->dacbkjil',t)-
+         einsum('abcdijkl->dacbljki',t)+einsum('abcdijkl->bcadijkl',t)-
+         einsum('abcdijkl->bcadjikl',t)-einsum('abcdijkl->bcadkjil',t)-
+         einsum('abcdijkl->bcadljki',t)+einsum('abcdijkl->bdcaijkl',t)-
+         einsum('abcdijkl->bdcajikl',t)-einsum('abcdijkl->bdcakjil',t)-
+         einsum('abcdijkl->bdcaljki',t))
+
+    # -P(i/jkl)  f(m,e) ts(e,i) tq(a,b,c,d,m,j,k,l)		Q_{4a}	[3]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = -einsum('me,ei,abcdmjkl->abcdijkl', fs[o,v], ts, tq, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdjikl',t)-einsum('abcdijkl->abcdkjil',t)-
+         einsum('abcdijkl->abcdljki',t))
+
+    # -P(a/bcd)  f(m,e) ts(a,m) tq(e,b,c,d,i,j,k,l)		Q_{4b}	[4]
+    einsum_path =  ['einsum_path', (0, 2), (0, 1)]
+    t  = -einsum('me,am,ebcdijkl->abcdijkl', fs[o,v], ts, tq, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->bacdijkl',t)-einsum('abcdijkl->cbadijkl',t)-
+         einsum('abcdijkl->dbcaijkl',t))
+
+    # P(a/bcd)  <m,a||e,f> ts(e,m) tq(f,b,c,d,i,j,k,l)		Q_{4c}	[16]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = einsum('maef,em,fbcdijkl->abcdijkl', gs[o,v,v,v], ts, tq, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->bacdijkl',t)-einsum('abcdijkl->cbadijkl',t)-
+         einsum('abcdijkl->dbcaijkl',t))
+
+    # -P(i/jkl)  <m,n||e,i> ts(e,m) tq(a,b,c,d,n,j,k,l)		Q_{4d}	[24]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = -einsum('mnei,em,abcdnjkl->abcdijkl', gs[o,o,v,o], ts, tq, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdjikl',t)-einsum('abcdijkl->abcdkjil',t)-
+         einsum('abcdijkl->abcdljki',t))
+
+    # 0.5 P(i/j/kl)  <m,n||e,j> ts(e,i) tq(a,b,c,d,m,n,k,l)		Q_{4e}	[26]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = 0.5 * einsum('mnej,ei,abcdmnkl->abcdijkl', gs[o,o,v,o], ts, tq, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdkjil',t)-einsum('abcdijkl->abcdljki',t)-
+         einsum('abcdijkl->abcdjikl',t)-einsum('abcdijkl->abcdikjl',t)-
+         einsum('abcdijkl->abcdilkj',t)+einsum('abcdijkl->abcdklij',t)+
+         einsum('abcdijkl->abcdlkji',t)+einsum('abcdijkl->abcdkijl',t)+
+         einsum('abcdijkl->abcdlikj',t)+einsum('abcdijkl->abcdjkil',t)+
+         einsum('abcdijkl->abcdjlki',t))
+
+    # -0.5 P(a/b/cd)  <m,b||e,f> ts(a,m) tq(e,f,c,d,i,j,k,l)		Q_{4f}	[19]
+    einsum_path =  ['einsum_path', (0, 2), (0, 1)]
+    t  = -0.5 * einsum('mbef,am,efcdijkl->abcdijkl', gs[o,v,v,v], ts, tq, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->cbadijkl',t)-einsum('abcdijkl->dbcaijkl',t)-
+         einsum('abcdijkl->bacdijkl',t)-einsum('abcdijkl->acbdijkl',t)-
+         einsum('abcdijkl->adcbijkl',t)+einsum('abcdijkl->cdabijkl',t)+
+         einsum('abcdijkl->dcbaijkl',t)+einsum('abcdijkl->cabdijkl',t)+
+         einsum('abcdijkl->dacbijkl',t)+einsum('abcdijkl->bcadijkl',t)+
+         einsum('abcdijkl->bdcaijkl',t))
+
+    # P(a/bcd) P(i/jkl)  <a,m||e,f> ts(e,i) tq(f,b,c,d,m,j,k,l)		Q_{4g}	[17]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = einsum('amef,ei,fbcdmjkl->abcdijkl', gs[v,o,v,v], ts, tq, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdjikl',t)-einsum('abcdijkl->abcdkjil',t)-
+         einsum('abcdijkl->abcdljki',t)-einsum('abcdijkl->bacdijkl',t)+
+         einsum('abcdijkl->bacdjikl',t)+einsum('abcdijkl->bacdkjil',t)+
+         einsum('abcdijkl->bacdljki',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadjikl',t)+einsum('abcdijkl->cbadkjil',t)+
+         einsum('abcdijkl->cbadljki',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcajikl',t)+einsum('abcdijkl->dbcakjil',t)+
+         einsum('abcdijkl->dbcaljki',t))
+
+    # -P(a/bcd) P(i/jkl)  <m,n||i,e> ts(a,m) tq(e,b,c,d,n,j,k,l)		Q_{4h}	[25]
+    einsum_path =  ['einsum_path', (0, 2), (0, 1)]
+    t  = -einsum('mnie,am,ebcdnjkl->abcdijkl', gs[o,o,o,v], ts, tq, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdjikl',t)-einsum('abcdijkl->abcdkjil',t)-
+         einsum('abcdijkl->abcdljki',t)-einsum('abcdijkl->bacdijkl',t)+
+         einsum('abcdijkl->bacdjikl',t)+einsum('abcdijkl->bacdkjil',t)+
+         einsum('abcdijkl->bacdljki',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadjikl',t)+einsum('abcdijkl->cbadkjil',t)+
+         einsum('abcdijkl->cbadljki',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcajikl',t)+einsum('abcdijkl->dbcakjil',t)+
+         einsum('abcdijkl->dbcaljki',t))
+
+    #  P(bc/ad) P(ij/kl)  <b,c||e,f> td(a,e,i,j) td(f,d,k,l)		Q_{5a}	[9]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = einsum('bcef,aeij,fdkl->abcdijkl', gs[v,v,v,v], td, td, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdkjil',t)-einsum('abcdijkl->abcdljki',t)-
+         einsum('abcdijkl->abcdikjl',t)-einsum('abcdijkl->abcdilkj',t)+
+         einsum('abcdijkl->abcdklij',t)-einsum('abcdijkl->bacdijkl',t)+
+         einsum('abcdijkl->bacdkjil',t)+einsum('abcdijkl->bacdljki',t)+
+         einsum('abcdijkl->bacdikjl',t)+einsum('abcdijkl->bacdilkj',t)-
+         einsum('abcdijkl->bacdklij',t)-einsum('abcdijkl->adcbijkl',t)+
+         einsum('abcdijkl->adcbkjil',t)+einsum('abcdijkl->adcbljki',t)+
+         einsum('abcdijkl->adcbikjl',t)+einsum('abcdijkl->adcbilkj',t)-
+         einsum('abcdijkl->adcbklij',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadkjil',t)+einsum('abcdijkl->cbadljki',t)+
+         einsum('abcdijkl->cbadikjl',t)+einsum('abcdijkl->cbadilkj',t)-
+         einsum('abcdijkl->cbadklij',t)-einsum('abcdijkl->abdcijkl',t)+
+         einsum('abcdijkl->abdckjil',t)+einsum('abcdijkl->abdcljki',t)+
+         einsum('abcdijkl->abdcikjl',t)+einsum('abcdijkl->abdcilkj',t)-
+         einsum('abcdijkl->abdcklij',t)+einsum('abcdijkl->badcijkl',t)-
+         einsum('abcdijkl->badckjil',t)-einsum('abcdijkl->badcljki',t)-
+         einsum('abcdijkl->badcikjl',t)-einsum('abcdijkl->badcilkj',t)+
+         einsum('abcdijkl->badcklij',t))
+
+    #  P(ab/cd) P(jk/il)  <m,n||j,k> td(a,b,i,m) td(c,d,n,l)		Q_{5b}	[11]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = einsum('mnjk,abim,cdnl->abcdijkl', gs[o,o,o,o], td, td, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdjikl',t)-einsum('abcdijkl->abcdilkj',t)-
+         einsum('abcdijkl->abcdkjil',t)-einsum('abcdijkl->abcdijlk',t)+
+         einsum('abcdijkl->abcdjilk',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadjikl',t)+einsum('abcdijkl->cbadilkj',t)+
+         einsum('abcdijkl->cbadkjil',t)+einsum('abcdijkl->cbadijlk',t)-
+         einsum('abcdijkl->cbadjilk',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcajikl',t)+einsum('abcdijkl->dbcailkj',t)+
+         einsum('abcdijkl->dbcakjil',t)+einsum('abcdijkl->dbcaijlk',t)-
+         einsum('abcdijkl->dbcajilk',t)-einsum('abcdijkl->acbdijkl',t)+
+         einsum('abcdijkl->acbdjikl',t)+einsum('abcdijkl->acbdilkj',t)+
+         einsum('abcdijkl->acbdkjil',t)+einsum('abcdijkl->acbdijlk',t)-
+         einsum('abcdijkl->acbdjilk',t)-einsum('abcdijkl->adcbijkl',t)+
+         einsum('abcdijkl->adcbjikl',t)+einsum('abcdijkl->adcbilkj',t)+
+         einsum('abcdijkl->adcbkjil',t)+einsum('abcdijkl->adcbijlk',t)-
+         einsum('abcdijkl->adcbjilk',t)+einsum('abcdijkl->cdabijkl',t)-
+         einsum('abcdijkl->cdabjikl',t)-einsum('abcdijkl->cdabilkj',t)-
+         einsum('abcdijkl->cdabkjil',t)-einsum('abcdijkl->cdabijlk',t)+
+         einsum('abcdijkl->cdabjilk',t))
+
+    # -P(a/c/bd) P(k/l/ij)  <c,m||k,e> td(a,e,i,j) td(b,d,m,l)		Q_{5c}	[13]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = -einsum('cmke,aeij,bdml->abcdijkl', gs[v,o,o,v], td, td, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdkjil',t)-einsum('abcdijkl->abcdikjl',t)-
+         einsum('abcdijkl->abcdijlk',t)-einsum('abcdijkl->abcdljki',t)-
+         einsum('abcdijkl->abcdilkj',t)+einsum('abcdijkl->abcdklij',t)+
+         einsum('abcdijkl->abcdlkji',t)+einsum('abcdijkl->abcdljik',t)+
+         einsum('abcdijkl->abcdiljk',t)+einsum('abcdijkl->abcdkjli',t)+
+         einsum('abcdijkl->abcdiklj',t)-einsum('abcdijkl->bacdijkl',t)+
+         einsum('abcdijkl->bacdkjil',t)+einsum('abcdijkl->bacdikjl',t)+
+         einsum('abcdijkl->bacdijlk',t)+einsum('abcdijkl->bacdljki',t)+
+         einsum('abcdijkl->bacdilkj',t)-einsum('abcdijkl->bacdklij',t)-
+         einsum('abcdijkl->bacdlkji',t)-einsum('abcdijkl->bacdljik',t)-
+         einsum('abcdijkl->bacdiljk',t)-einsum('abcdijkl->bacdkjli',t)-
+         einsum('abcdijkl->bacdiklj',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcakjil',t)+einsum('abcdijkl->dbcaikjl',t)+
+         einsum('abcdijkl->dbcaijlk',t)+einsum('abcdijkl->dbcaljki',t)+
+         einsum('abcdijkl->dbcailkj',t)-einsum('abcdijkl->dbcaklij',t)-
+         einsum('abcdijkl->dbcalkji',t)-einsum('abcdijkl->dbcaljik',t)-
+         einsum('abcdijkl->dbcailjk',t)-einsum('abcdijkl->dbcakjli',t)-
+         einsum('abcdijkl->dbcaiklj',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadkjil',t)+einsum('abcdijkl->cbadikjl',t)+
+         einsum('abcdijkl->cbadijlk',t)+einsum('abcdijkl->cbadljki',t)+
+         einsum('abcdijkl->cbadilkj',t)-einsum('abcdijkl->cbadklij',t)-
+         einsum('abcdijkl->cbadlkji',t)-einsum('abcdijkl->cbadljik',t)-
+         einsum('abcdijkl->cbadiljk',t)-einsum('abcdijkl->cbadkjli',t)-
+         einsum('abcdijkl->cbadiklj',t)-einsum('abcdijkl->acbdijkl',t)+
+         einsum('abcdijkl->acbdkjil',t)+einsum('abcdijkl->acbdikjl',t)+
+         einsum('abcdijkl->acbdijlk',t)+einsum('abcdijkl->acbdljki',t)+
+         einsum('abcdijkl->acbdilkj',t)-einsum('abcdijkl->acbdklij',t)-
+         einsum('abcdijkl->acbdlkji',t)-einsum('abcdijkl->acbdljik',t)-
+         einsum('abcdijkl->acbdiljk',t)-einsum('abcdijkl->acbdkjli',t)-
+         einsum('abcdijkl->acbdiklj',t)-einsum('abcdijkl->abdcijkl',t)+
+         einsum('abcdijkl->abdckjil',t)+einsum('abcdijkl->abdcikjl',t)+
+         einsum('abcdijkl->abdcijlk',t)+einsum('abcdijkl->abdcljki',t)+
+         einsum('abcdijkl->abdcilkj',t)-einsum('abcdijkl->abdcklij',t)-
+         einsum('abcdijkl->abdclkji',t)-einsum('abcdijkl->abdcljik',t)-
+         einsum('abcdijkl->abdciljk',t)-einsum('abcdijkl->abdckjli',t)-
+         einsum('abcdijkl->abdciklj',t)+einsum('abcdijkl->badcijkl',t)-
+         einsum('abcdijkl->badckjil',t)-einsum('abcdijkl->badcikjl',t)-
+         einsum('abcdijkl->badcijlk',t)-einsum('abcdijkl->badcljki',t)-
+         einsum('abcdijkl->badcilkj',t)+einsum('abcdijkl->badcklij',t)+
+         einsum('abcdijkl->badclkji',t)+einsum('abcdijkl->badcljik',t)+
+         einsum('abcdijkl->badciljk',t)+einsum('abcdijkl->badckjli',t)+
+         einsum('abcdijkl->badciklj',t)+einsum('abcdijkl->dcbaijkl',t)-
+         einsum('abcdijkl->dcbakjil',t)-einsum('abcdijkl->dcbaikjl',t)-
+         einsum('abcdijkl->dcbaijlk',t)-einsum('abcdijkl->dcbaljki',t)-
+         einsum('abcdijkl->dcbailkj',t)+einsum('abcdijkl->dcbaklij',t)+
+         einsum('abcdijkl->dcbalkji',t)+einsum('abcdijkl->dcbaljik',t)+
+         einsum('abcdijkl->dcbailjk',t)+einsum('abcdijkl->dcbakjli',t)+
+         einsum('abcdijkl->dcbaiklj',t)+einsum('abcdijkl->bcadijkl',t)-
+         einsum('abcdijkl->bcadkjil',t)-einsum('abcdijkl->bcadikjl',t)-
+         einsum('abcdijkl->bcadijlk',t)-einsum('abcdijkl->bcadljki',t)-
+         einsum('abcdijkl->bcadilkj',t)+einsum('abcdijkl->bcadklij',t)+
+         einsum('abcdijkl->bcadlkji',t)+einsum('abcdijkl->bcadljik',t)+
+         einsum('abcdijkl->bcadiljk',t)+einsum('abcdijkl->bcadkjli',t)+
+         einsum('abcdijkl->bcadiklj',t)+einsum('abcdijkl->dbacijkl',t)-
+         einsum('abcdijkl->dbackjil',t)-einsum('abcdijkl->dbacikjl',t)-
+         einsum('abcdijkl->dbacijlk',t)-einsum('abcdijkl->dbacljki',t)-
+         einsum('abcdijkl->dbacilkj',t)+einsum('abcdijkl->dbacklij',t)+
+         einsum('abcdijkl->dbaclkji',t)+einsum('abcdijkl->dbacljik',t)+
+         einsum('abcdijkl->dbaciljk',t)+einsum('abcdijkl->dbackjli',t)+
+         einsum('abcdijkl->dbaciklj',t)+einsum('abcdijkl->cabdijkl',t)-
+         einsum('abcdijkl->cabdkjil',t)-einsum('abcdijkl->cabdikjl',t)-
+         einsum('abcdijkl->cabdijlk',t)-einsum('abcdijkl->cabdljki',t)-
+         einsum('abcdijkl->cabdilkj',t)+einsum('abcdijkl->cabdklij',t)+
+         einsum('abcdijkl->cabdlkji',t)+einsum('abcdijkl->cabdljik',t)+
+         einsum('abcdijkl->cabdiljk',t)+einsum('abcdijkl->cabdkjli',t)+
+         einsum('abcdijkl->cabdiklj',t)+einsum('abcdijkl->cbdaijkl',t)-
+         einsum('abcdijkl->cbdakjil',t)-einsum('abcdijkl->cbdaikjl',t)-
+         einsum('abcdijkl->cbdaijlk',t)-einsum('abcdijkl->cbdaljki',t)-
+         einsum('abcdijkl->cbdailkj',t)+einsum('abcdijkl->cbdaklij',t)+
+         einsum('abcdijkl->cbdalkji',t)+einsum('abcdijkl->cbdaljik',t)+
+         einsum('abcdijkl->cbdailjk',t)+einsum('abcdijkl->cbdakjli',t)+
+         einsum('abcdijkl->cbdaiklj',t))
+
+    # -P(a/bcd) P(ij/kl)  f(m,e) td(a,e,i,j) tt(b,c,d,m,k,l)		Q_{6a}	[3]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = -einsum('me,aeij,bcdmkl->abcdijkl', fs[o,v], td, tt, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdkjil',t)-einsum('abcdijkl->abcdljki',t)-
+         einsum('abcdijkl->abcdikjl',t)-einsum('abcdijkl->abcdilkj',t)+
+         einsum('abcdijkl->abcdklij',t)-einsum('abcdijkl->bacdijkl',t)+
+         einsum('abcdijkl->bacdkjil',t)+einsum('abcdijkl->bacdljki',t)+
+         einsum('abcdijkl->bacdikjl',t)+einsum('abcdijkl->bacdilkj',t)-
+         einsum('abcdijkl->bacdklij',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadkjil',t)+einsum('abcdijkl->cbadljki',t)+
+         einsum('abcdijkl->cbadikjl',t)+einsum('abcdijkl->cbadilkj',t)-
+         einsum('abcdijkl->cbadklij',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcakjil',t)+einsum('abcdijkl->dbcaljki',t)+
+         einsum('abcdijkl->dbcaikjl',t)+einsum('abcdijkl->dbcailkj',t)-
+         einsum('abcdijkl->dbcaklij',t))
+
+    # -P(ab/cd) P(i/jkl)  f(m,e) td(a,b,i,m) tt(e,c,d,j,k,l)		Q_{6b}	[4]
+    einsum_path =  ['einsum_path', (0, 2), (0, 1)]
+    t  = -einsum('me,abim,ecdjkl->abcdijkl', fs[o,v], td, tt, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdjikl',t)-einsum('abcdijkl->abcdkjil',t)-
+         einsum('abcdijkl->abcdljki',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadjikl',t)+einsum('abcdijkl->cbadkjil',t)+
+         einsum('abcdijkl->cbadljki',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcajikl',t)+einsum('abcdijkl->dbcakjil',t)+
+         einsum('abcdijkl->dbcaljki',t)-einsum('abcdijkl->acbdijkl',t)+
+         einsum('abcdijkl->acbdjikl',t)+einsum('abcdijkl->acbdkjil',t)+
+         einsum('abcdijkl->acbdljki',t)-einsum('abcdijkl->adcbijkl',t)+
+         einsum('abcdijkl->adcbjikl',t)+einsum('abcdijkl->adcbkjil',t)+
+         einsum('abcdijkl->adcbljki',t)+einsum('abcdijkl->cdabijkl',t)-
+         einsum('abcdijkl->cdabjikl',t)-einsum('abcdijkl->cdabkjil',t)-
+         einsum('abcdijkl->cdabljki',t))
+
+    # 0.5 P(a/bcd) P(k/l/ij)  <m,n||e,k> td(a,e,i,j) tt(b,c,d,m,n,l)		Q_{6c}	[26]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = 0.5 * einsum('mnek,aeij,bcdmnl->abcdijkl', gs[o,o,v,o], td, tt, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdkjil',t)-einsum('abcdijkl->abcdikjl',t)-
+         einsum('abcdijkl->abcdijlk',t)-einsum('abcdijkl->abcdljki',t)-
+         einsum('abcdijkl->abcdilkj',t)+einsum('abcdijkl->abcdklij',t)+
+         einsum('abcdijkl->abcdlkji',t)+einsum('abcdijkl->abcdljik',t)+
+         einsum('abcdijkl->abcdiljk',t)+einsum('abcdijkl->abcdkjli',t)+
+         einsum('abcdijkl->abcdiklj',t)-einsum('abcdijkl->bacdijkl',t)+
+         einsum('abcdijkl->bacdkjil',t)+einsum('abcdijkl->bacdikjl',t)+
+         einsum('abcdijkl->bacdijlk',t)+einsum('abcdijkl->bacdljki',t)+
+         einsum('abcdijkl->bacdilkj',t)-einsum('abcdijkl->bacdklij',t)-
+         einsum('abcdijkl->bacdlkji',t)-einsum('abcdijkl->bacdljik',t)-
+         einsum('abcdijkl->bacdiljk',t)-einsum('abcdijkl->bacdkjli',t)-
+         einsum('abcdijkl->bacdiklj',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadkjil',t)+einsum('abcdijkl->cbadikjl',t)+
+         einsum('abcdijkl->cbadijlk',t)+einsum('abcdijkl->cbadljki',t)+
+         einsum('abcdijkl->cbadilkj',t)-einsum('abcdijkl->cbadklij',t)-
+         einsum('abcdijkl->cbadlkji',t)-einsum('abcdijkl->cbadljik',t)-
+         einsum('abcdijkl->cbadiljk',t)-einsum('abcdijkl->cbadkjli',t)-
+         einsum('abcdijkl->cbadiklj',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcakjil',t)+einsum('abcdijkl->dbcaikjl',t)+
+         einsum('abcdijkl->dbcaijlk',t)+einsum('abcdijkl->dbcaljki',t)+
+         einsum('abcdijkl->dbcailkj',t)-einsum('abcdijkl->dbcaklij',t)-
+         einsum('abcdijkl->dbcalkji',t)-einsum('abcdijkl->dbcaljik',t)-
+         einsum('abcdijkl->dbcailjk',t)-einsum('abcdijkl->dbcakjli',t)-
+         einsum('abcdijkl->dbcaiklj',t))
+
+    # -0.5 P(c/d/ab) P(i/jkl)  <m,c||e,f> td(a,b,i,m) tt(e,f,d,j,k,l)		Q_{6d}	[19]
+    einsum_path =  ['einsum_path', (0, 2), (0, 1)]
+    t  = -0.5 * einsum('mcef,abim,efdjkl->abcdijkl', gs[o,v,v,v], td, tt, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdjikl',t)-einsum('abcdijkl->abcdkjil',t)-
+         einsum('abcdijkl->abcdljki',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadjikl',t)+einsum('abcdijkl->cbadkjil',t)+
+         einsum('abcdijkl->cbadljki',t)-einsum('abcdijkl->acbdijkl',t)+
+         einsum('abcdijkl->acbdjikl',t)+einsum('abcdijkl->acbdkjil',t)+
+         einsum('abcdijkl->acbdljki',t)-einsum('abcdijkl->abdcijkl',t)+
+         einsum('abcdijkl->abdcjikl',t)+einsum('abcdijkl->abdckjil',t)+
+         einsum('abcdijkl->abdcljki',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcajikl',t)+einsum('abcdijkl->dbcakjil',t)+
+         einsum('abcdijkl->dbcaljki',t)-einsum('abcdijkl->adcbijkl',t)+
+         einsum('abcdijkl->adcbjikl',t)+einsum('abcdijkl->adcbkjil',t)+
+         einsum('abcdijkl->adcbljki',t)+einsum('abcdijkl->cdabijkl',t)-
+         einsum('abcdijkl->cdabjikl',t)-einsum('abcdijkl->cdabkjil',t)-
+         einsum('abcdijkl->cdabljki',t)+einsum('abcdijkl->dcbaijkl',t)-
+         einsum('abcdijkl->dcbajikl',t)-einsum('abcdijkl->dcbakjil',t)-
+         einsum('abcdijkl->dcbaljki',t)+einsum('abcdijkl->dbacijkl',t)-
+         einsum('abcdijkl->dbacjikl',t)-einsum('abcdijkl->dbackjil',t)-
+         einsum('abcdijkl->dbacljki',t)+einsum('abcdijkl->adbcijkl',t)-
+         einsum('abcdijkl->adbcjikl',t)-einsum('abcdijkl->adbckjil',t)-
+         einsum('abcdijkl->adbcljki',t)+einsum('abcdijkl->cbdaijkl',t)-
+         einsum('abcdijkl->cbdajikl',t)-einsum('abcdijkl->cbdakjil',t)-
+         einsum('abcdijkl->cbdaljki',t)+einsum('abcdijkl->acdbijkl',t)-
+         einsum('abcdijkl->acdbjikl',t)-einsum('abcdijkl->acdbkjil',t)-
+         einsum('abcdijkl->acdbljki',t))
+
+    # P(a/b/cd) P(ij/kl)  <b,m||e,f> td(a,e,i,j) tt(f,c,d,m,k,l)		Q_{6e}	[17]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = einsum('bmef,aeij,fcdmkl->abcdijkl', gs[v,o,v,v], td, tt, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdkjil',t)-einsum('abcdijkl->abcdljki',t)-
+         einsum('abcdijkl->abcdikjl',t)-einsum('abcdijkl->abcdilkj',t)+
+         einsum('abcdijkl->abcdklij',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadkjil',t)+einsum('abcdijkl->cbadljki',t)+
+         einsum('abcdijkl->cbadikjl',t)+einsum('abcdijkl->cbadilkj',t)-
+         einsum('abcdijkl->cbadklij',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcakjil',t)+einsum('abcdijkl->dbcaljki',t)+
+         einsum('abcdijkl->dbcaikjl',t)+einsum('abcdijkl->dbcailkj',t)-
+         einsum('abcdijkl->dbcaklij',t)-einsum('abcdijkl->bacdijkl',t)+
+         einsum('abcdijkl->bacdkjil',t)+einsum('abcdijkl->bacdljki',t)+
+         einsum('abcdijkl->bacdikjl',t)+einsum('abcdijkl->bacdilkj',t)-
+         einsum('abcdijkl->bacdklij',t)-einsum('abcdijkl->acbdijkl',t)+
+         einsum('abcdijkl->acbdkjil',t)+einsum('abcdijkl->acbdljki',t)+
+         einsum('abcdijkl->acbdikjl',t)+einsum('abcdijkl->acbdilkj',t)-
+         einsum('abcdijkl->acbdklij',t)-einsum('abcdijkl->adcbijkl',t)+
+         einsum('abcdijkl->adcbkjil',t)+einsum('abcdijkl->adcbljki',t)+
+         einsum('abcdijkl->adcbikjl',t)+einsum('abcdijkl->adcbilkj',t)-
+         einsum('abcdijkl->adcbklij',t)+einsum('abcdijkl->cdabijkl',t)-
+         einsum('abcdijkl->cdabkjil',t)-einsum('abcdijkl->cdabljki',t)-
+         einsum('abcdijkl->cdabikjl',t)-einsum('abcdijkl->cdabilkj',t)+
+         einsum('abcdijkl->cdabklij',t)+einsum('abcdijkl->dcbaijkl',t)-
+         einsum('abcdijkl->dcbakjil',t)-einsum('abcdijkl->dcbaljki',t)-
+         einsum('abcdijkl->dcbaikjl',t)-einsum('abcdijkl->dcbailkj',t)+
+         einsum('abcdijkl->dcbaklij',t)+einsum('abcdijkl->cabdijkl',t)-
+         einsum('abcdijkl->cabdkjil',t)-einsum('abcdijkl->cabdljki',t)-
+         einsum('abcdijkl->cabdikjl',t)-einsum('abcdijkl->cabdilkj',t)+
+         einsum('abcdijkl->cabdklij',t)+einsum('abcdijkl->dacbijkl',t)-
+         einsum('abcdijkl->dacbkjil',t)-einsum('abcdijkl->dacbljki',t)-
+         einsum('abcdijkl->dacbikjl',t)-einsum('abcdijkl->dacbilkj',t)+
+         einsum('abcdijkl->dacbklij',t)+einsum('abcdijkl->bcadijkl',t)-
+         einsum('abcdijkl->bcadkjil',t)-einsum('abcdijkl->bcadljki',t)-
+         einsum('abcdijkl->bcadikjl',t)-einsum('abcdijkl->bcadilkj',t)+
+         einsum('abcdijkl->bcadklij',t)+einsum('abcdijkl->bdcaijkl',t)-
+         einsum('abcdijkl->bdcakjil',t)-einsum('abcdijkl->bdcaljki',t)-
+         einsum('abcdijkl->bdcaikjl',t)-einsum('abcdijkl->bdcailkj',t)+
+         einsum('abcdijkl->bdcaklij',t))
+
+    # -P(ab/cd) P(i/j/kl)  <m,n||j,e> td(a,b,i,m) tt(e,c,d,n,k,l)		Q_{6f}	[25]
+    einsum_path =  ['einsum_path', (0, 2), (0, 1)]
+    t  = -einsum('mnje,abim,ecdnkl->abcdijkl', gs[o,o,o,v], td, tt, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdkjil',t)-einsum('abcdijkl->abcdljki',t)-
+         einsum('abcdijkl->abcdjikl',t)-einsum('abcdijkl->abcdikjl',t)-
+         einsum('abcdijkl->abcdilkj',t)+einsum('abcdijkl->abcdklij',t)+
+         einsum('abcdijkl->abcdlkji',t)+einsum('abcdijkl->abcdkijl',t)+
+         einsum('abcdijkl->abcdlikj',t)+einsum('abcdijkl->abcdjkil',t)+
+         einsum('abcdijkl->abcdjlki',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadkjil',t)+einsum('abcdijkl->cbadljki',t)+
+         einsum('abcdijkl->cbadjikl',t)+einsum('abcdijkl->cbadikjl',t)+
+         einsum('abcdijkl->cbadilkj',t)-einsum('abcdijkl->cbadklij',t)-
+         einsum('abcdijkl->cbadlkji',t)-einsum('abcdijkl->cbadkijl',t)-
+         einsum('abcdijkl->cbadlikj',t)-einsum('abcdijkl->cbadjkil',t)-
+         einsum('abcdijkl->cbadjlki',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcakjil',t)+einsum('abcdijkl->dbcaljki',t)+
+         einsum('abcdijkl->dbcajikl',t)+einsum('abcdijkl->dbcaikjl',t)+
+         einsum('abcdijkl->dbcailkj',t)-einsum('abcdijkl->dbcaklij',t)-
+         einsum('abcdijkl->dbcalkji',t)-einsum('abcdijkl->dbcakijl',t)-
+         einsum('abcdijkl->dbcalikj',t)-einsum('abcdijkl->dbcajkil',t)-
+         einsum('abcdijkl->dbcajlki',t)-einsum('abcdijkl->acbdijkl',t)+
+         einsum('abcdijkl->acbdkjil',t)+einsum('abcdijkl->acbdljki',t)+
+         einsum('abcdijkl->acbdjikl',t)+einsum('abcdijkl->acbdikjl',t)+
+         einsum('abcdijkl->acbdilkj',t)-einsum('abcdijkl->acbdklij',t)-
+         einsum('abcdijkl->acbdlkji',t)-einsum('abcdijkl->acbdkijl',t)-
+         einsum('abcdijkl->acbdlikj',t)-einsum('abcdijkl->acbdjkil',t)-
+         einsum('abcdijkl->acbdjlki',t)-einsum('abcdijkl->adcbijkl',t)+
+         einsum('abcdijkl->adcbkjil',t)+einsum('abcdijkl->adcbljki',t)+
+         einsum('abcdijkl->adcbjikl',t)+einsum('abcdijkl->adcbikjl',t)+
+         einsum('abcdijkl->adcbilkj',t)-einsum('abcdijkl->adcbklij',t)-
+         einsum('abcdijkl->adcblkji',t)-einsum('abcdijkl->adcbkijl',t)-
+         einsum('abcdijkl->adcblikj',t)-einsum('abcdijkl->adcbjkil',t)-
+         einsum('abcdijkl->adcbjlki',t)+einsum('abcdijkl->cdabijkl',t)-
+         einsum('abcdijkl->cdabkjil',t)-einsum('abcdijkl->cdabljki',t)-
+         einsum('abcdijkl->cdabjikl',t)-einsum('abcdijkl->cdabikjl',t)-
+         einsum('abcdijkl->cdabilkj',t)+einsum('abcdijkl->cdabklij',t)+
+         einsum('abcdijkl->cdablkji',t)+einsum('abcdijkl->cdabkijl',t)+
+         einsum('abcdijkl->cdablikj',t)+einsum('abcdijkl->cdabjkil',t)+
+         einsum('abcdijkl->cdabjlki',t))
+
+    # -0.5 P(a/bcd) P(ij/kl)  <a,m||e,f> td(e,f,i,j) tt(b,c,d,m,k,l)		Q_{6g}	[18]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = -0.5 * einsum('amef,efij,bcdmkl->abcdijkl', gs[v,o,v,v], td, tt, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdkjil',t)-einsum('abcdijkl->abcdljki',t)-
+         einsum('abcdijkl->abcdikjl',t)-einsum('abcdijkl->abcdilkj',t)+
+         einsum('abcdijkl->abcdklij',t)-einsum('abcdijkl->bacdijkl',t)+
+         einsum('abcdijkl->bacdkjil',t)+einsum('abcdijkl->bacdljki',t)+
+         einsum('abcdijkl->bacdikjl',t)+einsum('abcdijkl->bacdilkj',t)-
+         einsum('abcdijkl->bacdklij',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadkjil',t)+einsum('abcdijkl->cbadljki',t)+
+         einsum('abcdijkl->cbadikjl',t)+einsum('abcdijkl->cbadilkj',t)-
+         einsum('abcdijkl->cbadklij',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcakjil',t)+einsum('abcdijkl->dbcaljki',t)+
+         einsum('abcdijkl->dbcaikjl',t)+einsum('abcdijkl->dbcailkj',t)-
+         einsum('abcdijkl->dbcaklij',t))
+
+    # P(a/b/cd) P(i/jkl)  <m,b||e,f> td(a,e,i,m) tt(f,c,d,j,k,l)		Q_{6h}	[16]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = einsum('mbef,aeim,fcdjkl->abcdijkl', gs[o,v,v,v], td, tt, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdjikl',t)-einsum('abcdijkl->abcdkjil',t)-
+         einsum('abcdijkl->abcdljki',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadjikl',t)+einsum('abcdijkl->cbadkjil',t)+
+         einsum('abcdijkl->cbadljki',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcajikl',t)+einsum('abcdijkl->dbcakjil',t)+
+         einsum('abcdijkl->dbcaljki',t)-einsum('abcdijkl->bacdijkl',t)+
+         einsum('abcdijkl->bacdjikl',t)+einsum('abcdijkl->bacdkjil',t)+
+         einsum('abcdijkl->bacdljki',t)-einsum('abcdijkl->acbdijkl',t)+
+         einsum('abcdijkl->acbdjikl',t)+einsum('abcdijkl->acbdkjil',t)+
+         einsum('abcdijkl->acbdljki',t)-einsum('abcdijkl->adcbijkl',t)+
+         einsum('abcdijkl->adcbjikl',t)+einsum('abcdijkl->adcbkjil',t)+
+         einsum('abcdijkl->adcbljki',t)+einsum('abcdijkl->cdabijkl',t)-
+         einsum('abcdijkl->cdabjikl',t)-einsum('abcdijkl->cdabkjil',t)-
+         einsum('abcdijkl->cdabljki',t)+einsum('abcdijkl->dcbaijkl',t)-
+         einsum('abcdijkl->dcbajikl',t)-einsum('abcdijkl->dcbakjil',t)-
+         einsum('abcdijkl->dcbaljki',t)+einsum('abcdijkl->cabdijkl',t)-
+         einsum('abcdijkl->cabdjikl',t)-einsum('abcdijkl->cabdkjil',t)-
+         einsum('abcdijkl->cabdljki',t)+einsum('abcdijkl->dacbijkl',t)-
+         einsum('abcdijkl->dacbjikl',t)-einsum('abcdijkl->dacbkjil',t)-
+         einsum('abcdijkl->dacbljki',t)+einsum('abcdijkl->bcadijkl',t)-
+         einsum('abcdijkl->bcadjikl',t)-einsum('abcdijkl->bcadkjil',t)-
+         einsum('abcdijkl->bcadljki',t)+einsum('abcdijkl->bdcaijkl',t)-
+         einsum('abcdijkl->bdcajikl',t)-einsum('abcdijkl->bdcakjil',t)-
+         einsum('abcdijkl->bdcaljki',t))
+
+    # -P(a/bcd) P(i/j/kl)  <m,n||e,j> td(a,e,i,m) tt(b,c,d,n,k,l)		Q_{6i}	[24]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = -einsum('mnej,aeim,bcdnkl->abcdijkl', gs[o,o,v,o], td, tt, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdkjil',t)-einsum('abcdijkl->abcdljki',t)-
+         einsum('abcdijkl->abcdjikl',t)-einsum('abcdijkl->abcdikjl',t)-
+         einsum('abcdijkl->abcdilkj',t)+einsum('abcdijkl->abcdklij',t)+
+         einsum('abcdijkl->abcdlkji',t)+einsum('abcdijkl->abcdkijl',t)+
+         einsum('abcdijkl->abcdlikj',t)+einsum('abcdijkl->abcdjkil',t)+
+         einsum('abcdijkl->abcdjlki',t)-einsum('abcdijkl->bacdijkl',t)+
+         einsum('abcdijkl->bacdkjil',t)+einsum('abcdijkl->bacdljki',t)+
+         einsum('abcdijkl->bacdjikl',t)+einsum('abcdijkl->bacdikjl',t)+
+         einsum('abcdijkl->bacdilkj',t)-einsum('abcdijkl->bacdklij',t)-
+         einsum('abcdijkl->bacdlkji',t)-einsum('abcdijkl->bacdkijl',t)-
+         einsum('abcdijkl->bacdlikj',t)-einsum('abcdijkl->bacdjkil',t)-
+         einsum('abcdijkl->bacdjlki',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadkjil',t)+einsum('abcdijkl->cbadljki',t)+
+         einsum('abcdijkl->cbadjikl',t)+einsum('abcdijkl->cbadikjl',t)+
+         einsum('abcdijkl->cbadilkj',t)-einsum('abcdijkl->cbadklij',t)-
+         einsum('abcdijkl->cbadlkji',t)-einsum('abcdijkl->cbadkijl',t)-
+         einsum('abcdijkl->cbadlikj',t)-einsum('abcdijkl->cbadjkil',t)-
+         einsum('abcdijkl->cbadjlki',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcakjil',t)+einsum('abcdijkl->dbcaljki',t)+
+         einsum('abcdijkl->dbcajikl',t)+einsum('abcdijkl->dbcaikjl',t)+
+         einsum('abcdijkl->dbcailkj',t)-einsum('abcdijkl->dbcaklij',t)-
+         einsum('abcdijkl->dbcalkji',t)-einsum('abcdijkl->dbcakijl',t)-
+         einsum('abcdijkl->dbcalikj',t)-einsum('abcdijkl->dbcajkil',t)-
+         einsum('abcdijkl->dbcajlki',t))
+
+    # 0.5 P(ab/cd) P(i/jkl)  <m,n||i,e> td(a,b,m,n) tt(e,c,d,j,k,l)		Q_{6j}	[27]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = 0.5 * einsum('mnie,abmn,ecdjkl->abcdijkl', gs[o,o,o,v], td, tt, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdjikl',t)-einsum('abcdijkl->abcdkjil',t)-
+         einsum('abcdijkl->abcdljki',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadjikl',t)+einsum('abcdijkl->cbadkjil',t)+
+         einsum('abcdijkl->cbadljki',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcajikl',t)+einsum('abcdijkl->dbcakjil',t)+
+         einsum('abcdijkl->dbcaljki',t)-einsum('abcdijkl->acbdijkl',t)+
+         einsum('abcdijkl->acbdjikl',t)+einsum('abcdijkl->acbdkjil',t)+
+         einsum('abcdijkl->acbdljki',t)-einsum('abcdijkl->adcbijkl',t)+
+         einsum('abcdijkl->adcbjikl',t)+einsum('abcdijkl->adcbkjil',t)+
+         einsum('abcdijkl->adcbljki',t)+einsum('abcdijkl->cdabijkl',t)-
+         einsum('abcdijkl->cdabjikl',t)-einsum('abcdijkl->cdabkjil',t)-
+         einsum('abcdijkl->cdabljki',t))
+
+    # -0.5 P(i/jkl)  <m,n||e,f> td(e,f,i,n) tq(a,b,c,d,m,j,k,l)		Q_{7a}	[37]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = -0.5 * einsum('mnef,efin,abcdmjkl->abcdijkl', gs[o,o,v,v], td, tq, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdjikl',t)-einsum('abcdijkl->abcdkjil',t)-
+         einsum('abcdijkl->abcdljki',t))
+
+    # -0.5 P(a/bcd)  <n,m||e,f> td(a,e,m,n) tq(f,b,c,d,i,j,k,l)		Q_{7b}	[33]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = -0.5 * einsum('nmef,aemn,fbcdijkl->abcdijkl', gs[o,o,v,v], td, tq, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->bacdijkl',t)-einsum('abcdijkl->cbadijkl',t)-
+         einsum('abcdijkl->dbcaijkl',t))
+
+    # 0.25 P(ij/kl)  <m,n||e,f> td(e,f,i,j) tq(a,b,c,d,m,n,k,l)		Q_{7c}	[34]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = 0.25 * einsum('mnef,efij,abcdmnkl->abcdijkl', gs[o,o,v,v], td, tq, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdkjil',t)-einsum('abcdijkl->abcdljki',t)-
+         einsum('abcdijkl->abcdikjl',t)-einsum('abcdijkl->abcdilkj',t)+
+         einsum('abcdijkl->abcdklij',t))
+
+    # 0.25 P(ab/cd)  <m,n||e,f> td(a,b,m,n) tq(e,f,c,d,i,j,k,l)		Q_{7d}	[35]
+    einsum_path =  ['einsum_path', (0, 2), (0, 1)]
+    t  = 0.25 * einsum('mnef,abmn,efcdijkl->abcdijkl', gs[o,o,v,v], td, tq, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->cbadijkl',t)-einsum('abcdijkl->dbcaijkl',t)-
+         einsum('abcdijkl->acbdijkl',t)-einsum('abcdijkl->adcbijkl',t)+
+         einsum('abcdijkl->cdabijkl',t))
+
+    # P(a/bcd) P(i/jkl)  <m,n||e,f> td(a,e,i,m) tq(f,b,c,d,n,j,k,l)		Q_{7e}	[38]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = einsum('mnef,aeim,fbcdnjkl->abcdijkl', gs[o,o,v,v], td, tq, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdjikl',t)-einsum('abcdijkl->abcdkjil',t)-
+         einsum('abcdijkl->abcdljki',t)-einsum('abcdijkl->bacdijkl',t)+
+         einsum('abcdijkl->bacdjikl',t)+einsum('abcdijkl->bacdkjil',t)+
+         einsum('abcdijkl->bacdljki',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadjikl',t)+einsum('abcdijkl->cbadkjil',t)+
+         einsum('abcdijkl->cbadljki',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcajikl',t)+einsum('abcdijkl->dbcakjil',t)+
+         einsum('abcdijkl->dbcaljki',t))
+
+    # -0.5 P(a/bcd) P(ij/kl)  <n,m||e,f> td(a,e,i,j) tq(f,b,c,d,m,n,k,l)		Q_{7f}	[32]
+    einsum_path =  ['einsum_path', (0, 2), (0, 1)]
+    t  = -0.5 * einsum('nmef,aeij,fbcdmnkl->abcdijkl', gs[o,o,v,v], td, tq, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdkjil',t)-einsum('abcdijkl->abcdljki',t)-
+         einsum('abcdijkl->abcdikjl',t)-einsum('abcdijkl->abcdilkj',t)+
+         einsum('abcdijkl->abcdklij',t)-einsum('abcdijkl->bacdijkl',t)+
+         einsum('abcdijkl->bacdkjil',t)+einsum('abcdijkl->bacdljki',t)+
+         einsum('abcdijkl->bacdikjl',t)+einsum('abcdijkl->bacdilkj',t)-
+         einsum('abcdijkl->bacdklij',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadkjil',t)+einsum('abcdijkl->cbadljki',t)+
+         einsum('abcdijkl->cbadikjl',t)+einsum('abcdijkl->cbadilkj',t)-
+         einsum('abcdijkl->cbadklij',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcakjil',t)+einsum('abcdijkl->dbcaljki',t)+
+         einsum('abcdijkl->dbcaikjl',t)+einsum('abcdijkl->dbcailkj',t)-
+         einsum('abcdijkl->dbcaklij',t))
+
+    # -0.5 P(ab/cd) P(i/jkl)  <n,m||e,f> td(a,b,i,m) tq(e,f,c,d,n,j,k,l)		Q_{7g}	[36]
+    einsum_path =  ['einsum_path', (0, 2), (0, 1)]
+    t  = -0.5 * einsum('nmef,abim,efcdnjkl->abcdijkl', gs[o,o,v,v], td, tq, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdjikl',t)-einsum('abcdijkl->abcdkjil',t)-
+         einsum('abcdijkl->abcdljki',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadjikl',t)+einsum('abcdijkl->cbadkjil',t)+
+         einsum('abcdijkl->cbadljki',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcajikl',t)+einsum('abcdijkl->dbcakjil',t)+
+         einsum('abcdijkl->dbcaljki',t)-einsum('abcdijkl->acbdijkl',t)+
+         einsum('abcdijkl->acbdjikl',t)+einsum('abcdijkl->acbdkjil',t)+
+         einsum('abcdijkl->acbdljki',t)-einsum('abcdijkl->adcbijkl',t)+
+         einsum('abcdijkl->adcbjikl',t)+einsum('abcdijkl->adcbkjil',t)+
+         einsum('abcdijkl->adcbljki',t)+einsum('abcdijkl->cdabijkl',t)-
+         einsum('abcdijkl->cdabjikl',t)-einsum('abcdijkl->cdabkjil',t)-
+         einsum('abcdijkl->cdabljki',t))
+
+    # 0.5 P(ab/cd) P(ij/kl)  <m,n||e,f> tt(a,b,e,i,j,m) tt(f,c,d,n,k,l)		Q_{8a}	[38]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = 0.5 * einsum('mnef,abeijm,fcdnkl->abcdijkl', gs[o,o,v,v], tt, tt, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdkjil',t)-einsum('abcdijkl->abcdljki',t)-
+         einsum('abcdijkl->abcdikjl',t)-einsum('abcdijkl->abcdilkj',t)+
+         einsum('abcdijkl->abcdklij',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadkjil',t)+einsum('abcdijkl->cbadljki',t)+
+         einsum('abcdijkl->cbadikjl',t)+einsum('abcdijkl->cbadilkj',t)-
+         einsum('abcdijkl->cbadklij',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcakjil',t)+einsum('abcdijkl->dbcaljki',t)+
+         einsum('abcdijkl->dbcaikjl',t)+einsum('abcdijkl->dbcailkj',t)-
+         einsum('abcdijkl->dbcaklij',t)-einsum('abcdijkl->acbdijkl',t)+
+         einsum('abcdijkl->acbdkjil',t)+einsum('abcdijkl->acbdljki',t)+
+         einsum('abcdijkl->acbdikjl',t)+einsum('abcdijkl->acbdilkj',t)-
+         einsum('abcdijkl->acbdklij',t)-einsum('abcdijkl->adcbijkl',t)+
+         einsum('abcdijkl->adcbkjil',t)+einsum('abcdijkl->adcbljki',t)+
+         einsum('abcdijkl->adcbikjl',t)+einsum('abcdijkl->adcbilkj',t)-
+         einsum('abcdijkl->adcbklij',t)+einsum('abcdijkl->cdabijkl',t)-
+         einsum('abcdijkl->cdabkjil',t)-einsum('abcdijkl->cdabljki',t)-
+         einsum('abcdijkl->cdabikjl',t)-einsum('abcdijkl->cdabilkj',t)+
+         einsum('abcdijkl->cdabklij',t))
+
+    # 0.25 P(a/bcd) P(l/ijk)  <m,n||e,f> tt(a,e,f,i,j,k) tt(b,c,d,m,n,l)		Q_{8b}	[34]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = 0.25 * einsum('mnef,aefijk,bcdmnl->abcdijkl', gs[o,o,v,v], tt, tt, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdljki',t)-einsum('abcdijkl->abcdilkj',t)-
+         einsum('abcdijkl->abcdijlk',t)-einsum('abcdijkl->bacdijkl',t)+
+         einsum('abcdijkl->bacdljki',t)+einsum('abcdijkl->bacdilkj',t)+
+         einsum('abcdijkl->bacdijlk',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadljki',t)+einsum('abcdijkl->cbadilkj',t)+
+         einsum('abcdijkl->cbadijlk',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcaljki',t)+einsum('abcdijkl->dbcailkj',t)+
+         einsum('abcdijkl->dbcaijlk',t))
+
+    # -0.5 P(a/bcd) P(ij/kl)  <m,n||e,f> tt(a,e,f,i,j,n) tt(b,c,d,m,k,l)		Q_{8c}	[37]
+    einsum_path =  ['einsum_path', (0, 1), (0, 1)]
+    t  = -0.5 * einsum('mnef,aefijn,bcdmkl->abcdijkl', gs[o,o,v,v], tt, tt, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdkjil',t)-einsum('abcdijkl->abcdljki',t)-
+         einsum('abcdijkl->abcdikjl',t)-einsum('abcdijkl->abcdilkj',t)+
+         einsum('abcdijkl->abcdklij',t)-einsum('abcdijkl->bacdijkl',t)+
+         einsum('abcdijkl->bacdkjil',t)+einsum('abcdijkl->bacdljki',t)+
+         einsum('abcdijkl->bacdikjl',t)+einsum('abcdijkl->bacdilkj',t)-
+         einsum('abcdijkl->bacdklij',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadkjil',t)+einsum('abcdijkl->cbadljki',t)+
+         einsum('abcdijkl->cbadikjl',t)+einsum('abcdijkl->cbadilkj',t)-
+         einsum('abcdijkl->cbadklij',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcakjil',t)+einsum('abcdijkl->dbcaljki',t)+
+         einsum('abcdijkl->dbcaikjl',t)+einsum('abcdijkl->dbcailkj',t)-
+         einsum('abcdijkl->dbcaklij',t))
+
+    # -0.5 P(ab/cd) P(l/ijk)  <n,m||e,f> tt(a,b,e,i,j,k) tt(f,c,d,m,n,l)		Q_{8d}	[32]
+    einsum_path =  ['einsum_path', (0, 2), (0, 1)]
+    t  = -0.5 * einsum('nmef,abeijk,fcdmnl->abcdijkl', gs[o,o,v,v], tt, tt, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdljki',t)-einsum('abcdijkl->abcdilkj',t)-
+         einsum('abcdijkl->abcdijlk',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadljki',t)+einsum('abcdijkl->cbadilkj',t)+
+         einsum('abcdijkl->cbadijlk',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcaljki',t)+einsum('abcdijkl->dbcailkj',t)+
+         einsum('abcdijkl->dbcaijlk',t)-einsum('abcdijkl->acbdijkl',t)+
+         einsum('abcdijkl->acbdljki',t)+einsum('abcdijkl->acbdilkj',t)+
+         einsum('abcdijkl->acbdijlk',t)-einsum('abcdijkl->adcbijkl',t)+
+         einsum('abcdijkl->adcbljki',t)+einsum('abcdijkl->adcbilkj',t)+
+         einsum('abcdijkl->adcbijlk',t)+einsum('abcdijkl->cdabijkl',t)-
+         einsum('abcdijkl->cdabljki',t)-einsum('abcdijkl->cdabilkj',t)-
+         einsum('abcdijkl->cdabijlk',t))
+
+    # 0.5 P(ab/cd) P(kl/ij)  <m,n||e,f> td(a,b,i,m) td(c,d,n,j) td(e,f,k,l)		Q_{9a}	[39]
+    einsum_path =  ['einsum_path', (0, 3), (0, 2), (0, 1)]
+    t  = 0.5 * einsum('mnef,abim,cdnj,efkl->abcdijkl', gs[o,o,v,v], td, td, td, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdkjil',t)-einsum('abcdijkl->abcdikjl',t)-
+         einsum('abcdijkl->abcdljki',t)-einsum('abcdijkl->abcdilkj',t)+
+         einsum('abcdijkl->abcdklij',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadkjil',t)+einsum('abcdijkl->cbadikjl',t)+
+         einsum('abcdijkl->cbadljki',t)+einsum('abcdijkl->cbadilkj',t)-
+         einsum('abcdijkl->cbadklij',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcakjil',t)+einsum('abcdijkl->dbcaikjl',t)+
+         einsum('abcdijkl->dbcaljki',t)+einsum('abcdijkl->dbcailkj',t)-
+         einsum('abcdijkl->dbcaklij',t)-einsum('abcdijkl->acbdijkl',t)+
+         einsum('abcdijkl->acbdkjil',t)+einsum('abcdijkl->acbdikjl',t)+
+         einsum('abcdijkl->acbdljki',t)+einsum('abcdijkl->acbdilkj',t)-
+         einsum('abcdijkl->acbdklij',t)-einsum('abcdijkl->adcbijkl',t)+
+         einsum('abcdijkl->adcbkjil',t)+einsum('abcdijkl->adcbikjl',t)+
+         einsum('abcdijkl->adcbljki',t)+einsum('abcdijkl->adcbilkj',t)-
+         einsum('abcdijkl->adcbklij',t)+einsum('abcdijkl->cdabijkl',t)-
+         einsum('abcdijkl->cdabkjil',t)-einsum('abcdijkl->cdabikjl',t)-
+         einsum('abcdijkl->cdabljki',t)-einsum('abcdijkl->cdabilkj',t)+
+         einsum('abcdijkl->cdabklij',t))
+
+    # 0.5 P(cd/ab) P(ij/kl)  <m,n||e,f> td(a,e,i,j) td(f,b,k,l) td(c,d,m,n)		Q_{9b}	[47]
+    einsum_path =  ['einsum_path', (0, 3), (0, 2), (0, 1)]
+    t  = 0.5 * einsum('mnef,aeij,fbkl,cdmn->abcdijkl', gs[o,o,v,v], td, td, td, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdkjil',t)-einsum('abcdijkl->abcdljki',t)-
+         einsum('abcdijkl->abcdikjl',t)-einsum('abcdijkl->abcdilkj',t)+
+         einsum('abcdijkl->abcdklij',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadkjil',t)+einsum('abcdijkl->cbadljki',t)+
+         einsum('abcdijkl->cbadikjl',t)+einsum('abcdijkl->cbadilkj',t)-
+         einsum('abcdijkl->cbadklij',t)-einsum('abcdijkl->acbdijkl',t)+
+         einsum('abcdijkl->acbdkjil',t)+einsum('abcdijkl->acbdljki',t)+
+         einsum('abcdijkl->acbdikjl',t)+einsum('abcdijkl->acbdilkj',t)-
+         einsum('abcdijkl->acbdklij',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcakjil',t)+einsum('abcdijkl->dbcaljki',t)+
+         einsum('abcdijkl->dbcaikjl',t)+einsum('abcdijkl->dbcailkj',t)-
+         einsum('abcdijkl->dbcaklij',t)-einsum('abcdijkl->adcbijkl',t)+
+         einsum('abcdijkl->adcbkjil',t)+einsum('abcdijkl->adcbljki',t)+
+         einsum('abcdijkl->adcbikjl',t)+einsum('abcdijkl->adcbilkj',t)-
+         einsum('abcdijkl->adcbklij',t)+einsum('abcdijkl->cdabijkl',t)-
+         einsum('abcdijkl->cdabkjil',t)-einsum('abcdijkl->cdabljki',t)-
+         einsum('abcdijkl->cdabikjl',t)-einsum('abcdijkl->cdabilkj',t)+
+         einsum('abcdijkl->cdabklij',t))
+
+    # -P(a/b/cd) P(k/l/ij)  <n,m||e,f> td(a,e,i,j) td(b,f,m,k) td(c,d,n,l)		Q_{9c}	[41]
+    einsum_path =  ['einsum_path', (0, 2), (0, 2), (0, 1)]
+    t  = -einsum('nmef,aeij,bfmk,cdnl->abcdijkl', gs[o,o,v,v], td, td, td, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdkjil',t)-einsum('abcdijkl->abcdikjl',t)-
+         einsum('abcdijkl->abcdijlk',t)-einsum('abcdijkl->abcdljki',t)-
+         einsum('abcdijkl->abcdilkj',t)+einsum('abcdijkl->abcdklij',t)+
+         einsum('abcdijkl->abcdlkji',t)+einsum('abcdijkl->abcdljik',t)+
+         einsum('abcdijkl->abcdiljk',t)+einsum('abcdijkl->abcdkjli',t)+
+         einsum('abcdijkl->abcdiklj',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadkjil',t)+einsum('abcdijkl->cbadikjl',t)+
+         einsum('abcdijkl->cbadijlk',t)+einsum('abcdijkl->cbadljki',t)+
+         einsum('abcdijkl->cbadilkj',t)-einsum('abcdijkl->cbadklij',t)-
+         einsum('abcdijkl->cbadlkji',t)-einsum('abcdijkl->cbadljik',t)-
+         einsum('abcdijkl->cbadiljk',t)-einsum('abcdijkl->cbadkjli',t)-
+         einsum('abcdijkl->cbadiklj',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcakjil',t)+einsum('abcdijkl->dbcaikjl',t)+
+         einsum('abcdijkl->dbcaijlk',t)+einsum('abcdijkl->dbcaljki',t)+
+         einsum('abcdijkl->dbcailkj',t)-einsum('abcdijkl->dbcaklij',t)-
+         einsum('abcdijkl->dbcalkji',t)-einsum('abcdijkl->dbcaljik',t)-
+         einsum('abcdijkl->dbcailjk',t)-einsum('abcdijkl->dbcakjli',t)-
+         einsum('abcdijkl->dbcaiklj',t)-einsum('abcdijkl->bacdijkl',t)+
+         einsum('abcdijkl->bacdkjil',t)+einsum('abcdijkl->bacdikjl',t)+
+         einsum('abcdijkl->bacdijlk',t)+einsum('abcdijkl->bacdljki',t)+
+         einsum('abcdijkl->bacdilkj',t)-einsum('abcdijkl->bacdklij',t)-
+         einsum('abcdijkl->bacdlkji',t)-einsum('abcdijkl->bacdljik',t)-
+         einsum('abcdijkl->bacdiljk',t)-einsum('abcdijkl->bacdkjli',t)-
+         einsum('abcdijkl->bacdiklj',t)-einsum('abcdijkl->acbdijkl',t)+
+         einsum('abcdijkl->acbdkjil',t)+einsum('abcdijkl->acbdikjl',t)+
+         einsum('abcdijkl->acbdijlk',t)+einsum('abcdijkl->acbdljki',t)+
+         einsum('abcdijkl->acbdilkj',t)-einsum('abcdijkl->acbdklij',t)-
+         einsum('abcdijkl->acbdlkji',t)-einsum('abcdijkl->acbdljik',t)-
+         einsum('abcdijkl->acbdiljk',t)-einsum('abcdijkl->acbdkjli',t)-
+         einsum('abcdijkl->acbdiklj',t)-einsum('abcdijkl->adcbijkl',t)+
+         einsum('abcdijkl->adcbkjil',t)+einsum('abcdijkl->adcbikjl',t)+
+         einsum('abcdijkl->adcbijlk',t)+einsum('abcdijkl->adcbljki',t)+
+         einsum('abcdijkl->adcbilkj',t)-einsum('abcdijkl->adcbklij',t)-
+         einsum('abcdijkl->adcblkji',t)-einsum('abcdijkl->adcbljik',t)-
+         einsum('abcdijkl->adcbiljk',t)-einsum('abcdijkl->adcbkjli',t)-
+         einsum('abcdijkl->adcbiklj',t)+einsum('abcdijkl->cdabijkl',t)-
+         einsum('abcdijkl->cdabkjil',t)-einsum('abcdijkl->cdabikjl',t)-
+         einsum('abcdijkl->cdabijlk',t)-einsum('abcdijkl->cdabljki',t)-
+         einsum('abcdijkl->cdabilkj',t)+einsum('abcdijkl->cdabklij',t)+
+         einsum('abcdijkl->cdablkji',t)+einsum('abcdijkl->cdabljik',t)+
+         einsum('abcdijkl->cdabiljk',t)+einsum('abcdijkl->cdabkjli',t)+
+         einsum('abcdijkl->cdabiklj',t)+einsum('abcdijkl->dcbaijkl',t)-
+         einsum('abcdijkl->dcbakjil',t)-einsum('abcdijkl->dcbaikjl',t)-
+         einsum('abcdijkl->dcbaijlk',t)-einsum('abcdijkl->dcbaljki',t)-
+         einsum('abcdijkl->dcbailkj',t)+einsum('abcdijkl->dcbaklij',t)+
+         einsum('abcdijkl->dcbalkji',t)+einsum('abcdijkl->dcbaljik',t)+
+         einsum('abcdijkl->dcbailjk',t)+einsum('abcdijkl->dcbakjli',t)+
+         einsum('abcdijkl->dcbaiklj',t)+einsum('abcdijkl->cabdijkl',t)-
+         einsum('abcdijkl->cabdkjil',t)-einsum('abcdijkl->cabdikjl',t)-
+         einsum('abcdijkl->cabdijlk',t)-einsum('abcdijkl->cabdljki',t)-
+         einsum('abcdijkl->cabdilkj',t)+einsum('abcdijkl->cabdklij',t)+
+         einsum('abcdijkl->cabdlkji',t)+einsum('abcdijkl->cabdljik',t)+
+         einsum('abcdijkl->cabdiljk',t)+einsum('abcdijkl->cabdkjli',t)+
+         einsum('abcdijkl->cabdiklj',t)+einsum('abcdijkl->dacbijkl',t)-
+         einsum('abcdijkl->dacbkjil',t)-einsum('abcdijkl->dacbikjl',t)-
+         einsum('abcdijkl->dacbijlk',t)-einsum('abcdijkl->dacbljki',t)-
+         einsum('abcdijkl->dacbilkj',t)+einsum('abcdijkl->dacbklij',t)+
+         einsum('abcdijkl->dacblkji',t)+einsum('abcdijkl->dacbljik',t)+
+         einsum('abcdijkl->dacbiljk',t)+einsum('abcdijkl->dacbkjli',t)+
+         einsum('abcdijkl->dacbiklj',t)+einsum('abcdijkl->bcadijkl',t)-
+         einsum('abcdijkl->bcadkjil',t)-einsum('abcdijkl->bcadikjl',t)-
+         einsum('abcdijkl->bcadijlk',t)-einsum('abcdijkl->bcadljki',t)-
+         einsum('abcdijkl->bcadilkj',t)+einsum('abcdijkl->bcadklij',t)+
+         einsum('abcdijkl->bcadlkji',t)+einsum('abcdijkl->bcadljik',t)+
+         einsum('abcdijkl->bcadiljk',t)+einsum('abcdijkl->bcadkjli',t)+
+         einsum('abcdijkl->bcadiklj',t)+einsum('abcdijkl->bdcaijkl',t)-
+         einsum('abcdijkl->bdcakjil',t)-einsum('abcdijkl->bdcaikjl',t)-
+         einsum('abcdijkl->bdcaijlk',t)-einsum('abcdijkl->bdcaljki',t)-
+         einsum('abcdijkl->bdcailkj',t)+einsum('abcdijkl->bdcaklij',t)+
+         einsum('abcdijkl->bdcalkji',t)+einsum('abcdijkl->bdcaljik',t)+
+         einsum('abcdijkl->bdcailjk',t)+einsum('abcdijkl->bdcakjli',t)+
+         einsum('abcdijkl->bdcaiklj',t))
+
+    # - P(a/bcd) P(kl/ij)  <a,m||e,f> ts(e,i) ts(f,j) tt(b,c,d,m,k,l)		Q_{10a}	[22]
+    einsum_path =  ['einsum_path', (0, 1), (0, 2), (0, 1)]
+    t  = -einsum('amef,ei,fj,bcdmkl->abcdijkl', gs[v,o,v,v], ts, ts, tt, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdkjil',t)-einsum('abcdijkl->abcdikjl',t)-
+         einsum('abcdijkl->abcdljki',t)-einsum('abcdijkl->abcdilkj',t)+
+         einsum('abcdijkl->abcdklij',t)-einsum('abcdijkl->bacdijkl',t)+
+         einsum('abcdijkl->bacdkjil',t)+einsum('abcdijkl->bacdikjl',t)+
+         einsum('abcdijkl->bacdljki',t)+einsum('abcdijkl->bacdilkj',t)-
+         einsum('abcdijkl->bacdklij',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadkjil',t)+einsum('abcdijkl->cbadikjl',t)+
+         einsum('abcdijkl->cbadljki',t)+einsum('abcdijkl->cbadilkj',t)-
+         einsum('abcdijkl->cbadklij',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcakjil',t)+einsum('abcdijkl->dbcaikjl',t)+
+         einsum('abcdijkl->dbcaljki',t)+einsum('abcdijkl->dbcailkj',t)-
+         einsum('abcdijkl->dbcaklij',t))
+
+    # -P(a/b/cd) P(i/jkl)  <m,b||e,f> ts(e,i) ts(a,m) tt(f,c,d,j,k,l)		Q_{10b}	[21]
+    einsum_path =  ['einsum_path', (0, 1), (0, 2), (0, 1)]
+    t  = -einsum('mbef,ei,am,fcdjkl->abcdijkl', gs[o,v,v,v], ts, ts, tt, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdjikl',t)-einsum('abcdijkl->abcdkjil',t)-
+         einsum('abcdijkl->abcdljki',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadjikl',t)+einsum('abcdijkl->cbadkjil',t)+
+         einsum('abcdijkl->cbadljki',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcajikl',t)+einsum('abcdijkl->dbcakjil',t)+
+         einsum('abcdijkl->dbcaljki',t)-einsum('abcdijkl->bacdijkl',t)+
+         einsum('abcdijkl->bacdjikl',t)+einsum('abcdijkl->bacdkjil',t)+
+         einsum('abcdijkl->bacdljki',t)-einsum('abcdijkl->acbdijkl',t)+
+         einsum('abcdijkl->acbdjikl',t)+einsum('abcdijkl->acbdkjil',t)+
+         einsum('abcdijkl->acbdljki',t)-einsum('abcdijkl->adcbijkl',t)+
+         einsum('abcdijkl->adcbjikl',t)+einsum('abcdijkl->adcbkjil',t)+
+         einsum('abcdijkl->adcbljki',t)+einsum('abcdijkl->cdabijkl',t)-
+         einsum('abcdijkl->cdabjikl',t)-einsum('abcdijkl->cdabkjil',t)-
+         einsum('abcdijkl->cdabljki',t)+einsum('abcdijkl->dcbaijkl',t)-
+         einsum('abcdijkl->dcbajikl',t)-einsum('abcdijkl->dcbakjil',t)-
+         einsum('abcdijkl->dcbaljki',t)+einsum('abcdijkl->cabdijkl',t)-
+         einsum('abcdijkl->cabdjikl',t)-einsum('abcdijkl->cabdkjil',t)-
+         einsum('abcdijkl->cabdljki',t)+einsum('abcdijkl->dacbijkl',t)-
+         einsum('abcdijkl->dacbjikl',t)-einsum('abcdijkl->dacbkjil',t)-
+         einsum('abcdijkl->dacbljki',t)+einsum('abcdijkl->bcadijkl',t)-
+         einsum('abcdijkl->bcadjikl',t)-einsum('abcdijkl->bcadkjil',t)-
+         einsum('abcdijkl->bcadljki',t)+einsum('abcdijkl->bdcaijkl',t)-
+         einsum('abcdijkl->bdcajikl',t)-einsum('abcdijkl->bdcakjil',t)-
+         einsum('abcdijkl->bdcaljki',t))
+
+    # P(a/bcd) P(i/j/kl)  <m,n||e,j> ts(e,i) ts(a,m) tt(b,c,d,n,k,l)		Q_{10c}	[28]
+    einsum_path =  ['einsum_path', (0, 1), (0, 2), (0, 1)]
+    t  = einsum('mnej,ei,am,bcdnkl->abcdijkl', gs[o,o,v,o], ts, ts, tt, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdkjil',t)-einsum('abcdijkl->abcdljki',t)-
+         einsum('abcdijkl->abcdjikl',t)-einsum('abcdijkl->abcdikjl',t)-
+         einsum('abcdijkl->abcdilkj',t)+einsum('abcdijkl->abcdklij',t)+
+         einsum('abcdijkl->abcdlkji',t)+einsum('abcdijkl->abcdkijl',t)+
+         einsum('abcdijkl->abcdlikj',t)+einsum('abcdijkl->abcdjkil',t)+
+         einsum('abcdijkl->abcdjlki',t)-einsum('abcdijkl->bacdijkl',t)+
+         einsum('abcdijkl->bacdkjil',t)+einsum('abcdijkl->bacdljki',t)+
+         einsum('abcdijkl->bacdjikl',t)+einsum('abcdijkl->bacdikjl',t)+
+         einsum('abcdijkl->bacdilkj',t)-einsum('abcdijkl->bacdklij',t)-
+         einsum('abcdijkl->bacdlkji',t)-einsum('abcdijkl->bacdkijl',t)-
+         einsum('abcdijkl->bacdlikj',t)-einsum('abcdijkl->bacdjkil',t)-
+         einsum('abcdijkl->bacdjlki',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadkjil',t)+einsum('abcdijkl->cbadljki',t)+
+         einsum('abcdijkl->cbadjikl',t)+einsum('abcdijkl->cbadikjl',t)+
+         einsum('abcdijkl->cbadilkj',t)-einsum('abcdijkl->cbadklij',t)-
+         einsum('abcdijkl->cbadlkji',t)-einsum('abcdijkl->cbadkijl',t)-
+         einsum('abcdijkl->cbadlikj',t)-einsum('abcdijkl->cbadjkil',t)-
+         einsum('abcdijkl->cbadjlki',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcakjil',t)+einsum('abcdijkl->dbcaljki',t)+
+         einsum('abcdijkl->dbcajikl',t)+einsum('abcdijkl->dbcaikjl',t)+
+         einsum('abcdijkl->dbcailkj',t)-einsum('abcdijkl->dbcaklij',t)-
+         einsum('abcdijkl->dbcalkji',t)-einsum('abcdijkl->dbcakijl',t)-
+         einsum('abcdijkl->dbcalikj',t)-einsum('abcdijkl->dbcajkil',t)-
+         einsum('abcdijkl->dbcajlki',t))
+
+    #  P(cd/ab) P(i/jkl)  <m,n||i,e> ts(a,m) ts(b,n) tt(e,c,d,j,k,l)		Q_{10d}	[30]
+    einsum_path =  ['einsum_path', (0, 1), (0, 2), (0, 1)]
+    t  = einsum('mnie,am,bn,ecdjkl->abcdijkl', gs[o,o,o,v], ts, ts, tt, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdjikl',t)-einsum('abcdijkl->abcdkjil',t)-
+         einsum('abcdijkl->abcdljki',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadjikl',t)+einsum('abcdijkl->cbadkjil',t)+
+         einsum('abcdijkl->cbadljki',t)-einsum('abcdijkl->acbdijkl',t)+
+         einsum('abcdijkl->acbdjikl',t)+einsum('abcdijkl->acbdkjil',t)+
+         einsum('abcdijkl->acbdljki',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcajikl',t)+einsum('abcdijkl->dbcakjil',t)+
+         einsum('abcdijkl->dbcaljki',t)-einsum('abcdijkl->adcbijkl',t)+
+         einsum('abcdijkl->adcbjikl',t)+einsum('abcdijkl->adcbkjil',t)+
+         einsum('abcdijkl->adcbljki',t)+einsum('abcdijkl->cdabijkl',t)-
+         einsum('abcdijkl->cdabjikl',t)-einsum('abcdijkl->cdabkjil',t)-
+         einsum('abcdijkl->cdabljki',t))
+
+    # -P(i/jkl)  <n,m||e,f> ts(e,i) ts(f,m) tq(a,b,c,d,n,j,k,l)		Q_{11a}	[41]
+    einsum_path =  ['einsum_path', (0, 2), (0, 2), (0, 1)]
+    t  = -einsum('nmef,ei,fm,abcdnjkl->abcdijkl', gs[o,o,v,v], ts, ts, tq, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdjikl',t)-einsum('abcdijkl->abcdkjil',t)-
+         einsum('abcdijkl->abcdljki',t))
+
+    # -P(a/bcd)  <m,n||e,f> ts(e,m) ts(a,n) tq(f,b,c,d,i,j,k,l)		Q_{11b}	[49]
+    einsum_path =  ['einsum_path', (0, 1), (1, 2), (0, 1)]
+    t  = -einsum('mnef,em,an,fbcdijkl->abcdijkl', gs[o,o,v,v], ts, ts, tq, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->bacdijkl',t)-einsum('abcdijkl->cbadijkl',t)-
+         einsum('abcdijkl->dbcaijkl',t))
+
+    # 0.5 P(kl/ij)  <m,n||e,f> ts(e,i) ts(f,j) tq(a,b,c,d,m,n,k,l)		Q_{11c}	[47]
+    einsum_path =  ['einsum_path', (0, 1), (0, 2), (0, 1)]
+    t  = 0.5 * einsum('mnef,ei,fj,abcdmnkl->abcdijkl', gs[o,o,v,v], ts, ts, tq, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdkjil',t)-einsum('abcdijkl->abcdikjl',t)-
+         einsum('abcdijkl->abcdljki',t)-einsum('abcdijkl->abcdilkj',t)+
+         einsum('abcdijkl->abcdklij',t))
+
+    # 0.5 P(cd/ab)  <m,n||e,f> ts(a,m) ts(b,n) tq(e,f,c,d,i,j,k,l)		Q_{11d}	[45]
+    einsum_path =  ['einsum_path', (0, 3), (0, 2), (0, 1)]
+    t  = 0.5 * einsum('mnef,am,bn,efcdijkl->abcdijkl', gs[o,o,v,v], ts, ts, tq, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->cbadijkl',t)-einsum('abcdijkl->acbdijkl',t)-
+         einsum('abcdijkl->dbcaijkl',t)-einsum('abcdijkl->adcbijkl',t)+
+         einsum('abcdijkl->cdabijkl',t))
+
+    # -P(a/bcd) P(i/jkl)  <m,n||e,f> ts(e,i) ts(a,m) tq(f,b,c,d,n,j,k,l)		Q_{11e}	[43]
+    einsum_path =  ['einsum_path', (0, 3), (0, 2), (0, 1)]
+    t  = -einsum('mnef,ei,am,fbcdnjkl->abcdijkl', gs[o,o,v,v], ts, ts, tq, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdjikl',t)-einsum('abcdijkl->abcdkjil',t)-
+         einsum('abcdijkl->abcdljki',t)-einsum('abcdijkl->bacdijkl',t)+
+         einsum('abcdijkl->bacdjikl',t)+einsum('abcdijkl->bacdkjil',t)+
+         einsum('abcdijkl->bacdljki',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadjikl',t)+einsum('abcdijkl->cbadkjil',t)+
+         einsum('abcdijkl->cbadljki',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcajikl',t)+einsum('abcdijkl->dbcakjil',t)+
+         einsum('abcdijkl->dbcaljki',t))
+
+    # -P(a/b/cd) P(i/l/jk)  <a,m||e,f> ts(e,i) td(b,f,j,k) td(c,d,m,l)		Q_{12a}	[22]
+    einsum_path =  ['einsum_path', (0, 1), (0, 2), (0, 1)]
+    t  = -einsum('amef,ei,bfjk,cdml->abcdijkl', gs[v,o,v,v], ts, td, td, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdjikl',t)-einsum('abcdijkl->abcdkjil',t)-
+         einsum('abcdijkl->abcdljki',t)-einsum('abcdijkl->abcdilkj',t)-
+         einsum('abcdijkl->abcdijlk',t)+einsum('abcdijkl->abcdjilk',t)+
+         einsum('abcdijkl->abcdklij',t)+einsum('abcdijkl->abcdjlki',t)+
+         einsum('abcdijkl->abcdkjli',t)+einsum('abcdijkl->abcdlikj',t)+
+         einsum('abcdijkl->abcdljik',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadjikl',t)+einsum('abcdijkl->cbadkjil',t)+
+         einsum('abcdijkl->cbadljki',t)+einsum('abcdijkl->cbadilkj',t)+
+         einsum('abcdijkl->cbadijlk',t)-einsum('abcdijkl->cbadjilk',t)-
+         einsum('abcdijkl->cbadklij',t)-einsum('abcdijkl->cbadjlki',t)-
+         einsum('abcdijkl->cbadkjli',t)-einsum('abcdijkl->cbadlikj',t)-
+         einsum('abcdijkl->cbadljik',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcajikl',t)+einsum('abcdijkl->dbcakjil',t)+
+         einsum('abcdijkl->dbcaljki',t)+einsum('abcdijkl->dbcailkj',t)+
+         einsum('abcdijkl->dbcaijlk',t)-einsum('abcdijkl->dbcajilk',t)-
+         einsum('abcdijkl->dbcaklij',t)-einsum('abcdijkl->dbcajlki',t)-
+         einsum('abcdijkl->dbcakjli',t)-einsum('abcdijkl->dbcalikj',t)-
+         einsum('abcdijkl->dbcaljik',t)-einsum('abcdijkl->bacdijkl',t)+
+         einsum('abcdijkl->bacdjikl',t)+einsum('abcdijkl->bacdkjil',t)+
+         einsum('abcdijkl->bacdljki',t)+einsum('abcdijkl->bacdilkj',t)+
+         einsum('abcdijkl->bacdijlk',t)-einsum('abcdijkl->bacdjilk',t)-
+         einsum('abcdijkl->bacdklij',t)-einsum('abcdijkl->bacdjlki',t)-
+         einsum('abcdijkl->bacdkjli',t)-einsum('abcdijkl->bacdlikj',t)-
+         einsum('abcdijkl->bacdljik',t)-einsum('abcdijkl->acbdijkl',t)+
+         einsum('abcdijkl->acbdjikl',t)+einsum('abcdijkl->acbdkjil',t)+
+         einsum('abcdijkl->acbdljki',t)+einsum('abcdijkl->acbdilkj',t)+
+         einsum('abcdijkl->acbdijlk',t)-einsum('abcdijkl->acbdjilk',t)-
+         einsum('abcdijkl->acbdklij',t)-einsum('abcdijkl->acbdjlki',t)-
+         einsum('abcdijkl->acbdkjli',t)-einsum('abcdijkl->acbdlikj',t)-
+         einsum('abcdijkl->acbdljik',t)-einsum('abcdijkl->adcbijkl',t)+
+         einsum('abcdijkl->adcbjikl',t)+einsum('abcdijkl->adcbkjil',t)+
+         einsum('abcdijkl->adcbljki',t)+einsum('abcdijkl->adcbilkj',t)+
+         einsum('abcdijkl->adcbijlk',t)-einsum('abcdijkl->adcbjilk',t)-
+         einsum('abcdijkl->adcbklij',t)-einsum('abcdijkl->adcbjlki',t)-
+         einsum('abcdijkl->adcbkjli',t)-einsum('abcdijkl->adcblikj',t)-
+         einsum('abcdijkl->adcbljik',t)+einsum('abcdijkl->cdabijkl',t)-
+         einsum('abcdijkl->cdabjikl',t)-einsum('abcdijkl->cdabkjil',t)-
+         einsum('abcdijkl->cdabljki',t)-einsum('abcdijkl->cdabilkj',t)-
+         einsum('abcdijkl->cdabijlk',t)+einsum('abcdijkl->cdabjilk',t)+
+         einsum('abcdijkl->cdabklij',t)+einsum('abcdijkl->cdabjlki',t)+
+         einsum('abcdijkl->cdabkjli',t)+einsum('abcdijkl->cdablikj',t)+
+         einsum('abcdijkl->cdabljik',t)+einsum('abcdijkl->dcbaijkl',t)-
+         einsum('abcdijkl->dcbajikl',t)-einsum('abcdijkl->dcbakjil',t)-
+         einsum('abcdijkl->dcbaljki',t)-einsum('abcdijkl->dcbailkj',t)-
+         einsum('abcdijkl->dcbaijlk',t)+einsum('abcdijkl->dcbajilk',t)+
+         einsum('abcdijkl->dcbaklij',t)+einsum('abcdijkl->dcbajlki',t)+
+         einsum('abcdijkl->dcbakjli',t)+einsum('abcdijkl->dcbalikj',t)+
+         einsum('abcdijkl->dcbaljik',t)+einsum('abcdijkl->cabdijkl',t)-
+         einsum('abcdijkl->cabdjikl',t)-einsum('abcdijkl->cabdkjil',t)-
+         einsum('abcdijkl->cabdljki',t)-einsum('abcdijkl->cabdilkj',t)-
+         einsum('abcdijkl->cabdijlk',t)+einsum('abcdijkl->cabdjilk',t)+
+         einsum('abcdijkl->cabdklij',t)+einsum('abcdijkl->cabdjlki',t)+
+         einsum('abcdijkl->cabdkjli',t)+einsum('abcdijkl->cabdlikj',t)+
+         einsum('abcdijkl->cabdljik',t)+einsum('abcdijkl->dacbijkl',t)-
+         einsum('abcdijkl->dacbjikl',t)-einsum('abcdijkl->dacbkjil',t)-
+         einsum('abcdijkl->dacbljki',t)-einsum('abcdijkl->dacbilkj',t)-
+         einsum('abcdijkl->dacbijlk',t)+einsum('abcdijkl->dacbjilk',t)+
+         einsum('abcdijkl->dacbklij',t)+einsum('abcdijkl->dacbjlki',t)+
+         einsum('abcdijkl->dacbkjli',t)+einsum('abcdijkl->dacblikj',t)+
+         einsum('abcdijkl->dacbljik',t)+einsum('abcdijkl->bcadijkl',t)-
+         einsum('abcdijkl->bcadjikl',t)-einsum('abcdijkl->bcadkjil',t)-
+         einsum('abcdijkl->bcadljki',t)-einsum('abcdijkl->bcadilkj',t)-
+         einsum('abcdijkl->bcadijlk',t)+einsum('abcdijkl->bcadjilk',t)+
+         einsum('abcdijkl->bcadklij',t)+einsum('abcdijkl->bcadjlki',t)+
+         einsum('abcdijkl->bcadkjli',t)+einsum('abcdijkl->bcadlikj',t)+
+         einsum('abcdijkl->bcadljik',t)+einsum('abcdijkl->bdcaijkl',t)-
+         einsum('abcdijkl->bdcajikl',t)-einsum('abcdijkl->bdcakjil',t)-
+         einsum('abcdijkl->bdcaljki',t)-einsum('abcdijkl->bdcailkj',t)-
+         einsum('abcdijkl->bdcaijlk',t)+einsum('abcdijkl->bdcajilk',t)+
+         einsum('abcdijkl->bdcaklij',t)+einsum('abcdijkl->bdcajlki',t)+
+         einsum('abcdijkl->bdcakjli',t)+einsum('abcdijkl->bdcalikj',t)+
+         einsum('abcdijkl->bdcaljik',t))
+
+    #  P(ab/cd) P(i/k/jl)  <m,n||e,k> ts(e,i) td(a,b,m,j) td(c,d,n,l)		Q_{12b}	[28]
+    einsum_path =  ['einsum_path', (0, 1), (0, 2), (0, 1)]
+    t  = einsum('mnek,ei,abmj,cdnl->abcdijkl', gs[o,o,v,o], ts, td, td, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdjikl',t)-einsum('abcdijkl->abcdljki',t)-
+         einsum('abcdijkl->abcdkjil',t)-einsum('abcdijkl->abcdikjl',t)-
+         einsum('abcdijkl->abcdijlk',t)+einsum('abcdijkl->abcdjilk',t)+
+         einsum('abcdijkl->abcdlkji',t)+einsum('abcdijkl->abcdjkil',t)+
+         einsum('abcdijkl->abcdljik',t)+einsum('abcdijkl->abcdkijl',t)+
+         einsum('abcdijkl->abcdkjli',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadjikl',t)+einsum('abcdijkl->cbadljki',t)+
+         einsum('abcdijkl->cbadkjil',t)+einsum('abcdijkl->cbadikjl',t)+
+         einsum('abcdijkl->cbadijlk',t)-einsum('abcdijkl->cbadjilk',t)-
+         einsum('abcdijkl->cbadlkji',t)-einsum('abcdijkl->cbadjkil',t)-
+         einsum('abcdijkl->cbadljik',t)-einsum('abcdijkl->cbadkijl',t)-
+         einsum('abcdijkl->cbadkjli',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcajikl',t)+einsum('abcdijkl->dbcaljki',t)+
+         einsum('abcdijkl->dbcakjil',t)+einsum('abcdijkl->dbcaikjl',t)+
+         einsum('abcdijkl->dbcaijlk',t)-einsum('abcdijkl->dbcajilk',t)-
+         einsum('abcdijkl->dbcalkji',t)-einsum('abcdijkl->dbcajkil',t)-
+         einsum('abcdijkl->dbcaljik',t)-einsum('abcdijkl->dbcakijl',t)-
+         einsum('abcdijkl->dbcakjli',t)-einsum('abcdijkl->acbdijkl',t)+
+         einsum('abcdijkl->acbdjikl',t)+einsum('abcdijkl->acbdljki',t)+
+         einsum('abcdijkl->acbdkjil',t)+einsum('abcdijkl->acbdikjl',t)+
+         einsum('abcdijkl->acbdijlk',t)-einsum('abcdijkl->acbdjilk',t)-
+         einsum('abcdijkl->acbdlkji',t)-einsum('abcdijkl->acbdjkil',t)-
+         einsum('abcdijkl->acbdljik',t)-einsum('abcdijkl->acbdkijl',t)-
+         einsum('abcdijkl->acbdkjli',t)-einsum('abcdijkl->adcbijkl',t)+
+         einsum('abcdijkl->adcbjikl',t)+einsum('abcdijkl->adcbljki',t)+
+         einsum('abcdijkl->adcbkjil',t)+einsum('abcdijkl->adcbikjl',t)+
+         einsum('abcdijkl->adcbijlk',t)-einsum('abcdijkl->adcbjilk',t)-
+         einsum('abcdijkl->adcblkji',t)-einsum('abcdijkl->adcbjkil',t)-
+         einsum('abcdijkl->adcbljik',t)-einsum('abcdijkl->adcbkijl',t)-
+         einsum('abcdijkl->adcbkjli',t)+einsum('abcdijkl->cdabijkl',t)-
+         einsum('abcdijkl->cdabjikl',t)-einsum('abcdijkl->cdabljki',t)-
+         einsum('abcdijkl->cdabkjil',t)-einsum('abcdijkl->cdabikjl',t)-
+         einsum('abcdijkl->cdabijlk',t)+einsum('abcdijkl->cdabjilk',t)+
+         einsum('abcdijkl->cdablkji',t)+einsum('abcdijkl->cdabjkil',t)+
+         einsum('abcdijkl->cdabljik',t)+einsum('abcdijkl->cdabkijl',t)+
+         einsum('abcdijkl->cdabkjli',t))
+
+    # - P(a/c/bd) P(ij/kl)  <m,c||e,f> ts(a,m) td(e,b,i,j) td(f,d,k,l)		Q_{12c}	[20]
+    einsum_path =  ['einsum_path', (0, 1), (0, 2), (0, 1)]
+    t  = -einsum('mcef,am,ebij,fdkl->abcdijkl', gs[o,v,v,v], ts, td, td, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdkjil',t)-einsum('abcdijkl->abcdljki',t)-
+         einsum('abcdijkl->abcdikjl',t)-einsum('abcdijkl->abcdilkj',t)+
+         einsum('abcdijkl->abcdklij',t)-einsum('abcdijkl->bacdijkl',t)+
+         einsum('abcdijkl->bacdkjil',t)+einsum('abcdijkl->bacdljki',t)+
+         einsum('abcdijkl->bacdikjl',t)+einsum('abcdijkl->bacdilkj',t)-
+         einsum('abcdijkl->bacdklij',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcakjil',t)+einsum('abcdijkl->dbcaljki',t)+
+         einsum('abcdijkl->dbcaikjl',t)+einsum('abcdijkl->dbcailkj',t)-
+         einsum('abcdijkl->dbcaklij',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadkjil',t)+einsum('abcdijkl->cbadljki',t)+
+         einsum('abcdijkl->cbadikjl',t)+einsum('abcdijkl->cbadilkj',t)-
+         einsum('abcdijkl->cbadklij',t)-einsum('abcdijkl->acbdijkl',t)+
+         einsum('abcdijkl->acbdkjil',t)+einsum('abcdijkl->acbdljki',t)+
+         einsum('abcdijkl->acbdikjl',t)+einsum('abcdijkl->acbdilkj',t)-
+         einsum('abcdijkl->acbdklij',t)-einsum('abcdijkl->abdcijkl',t)+
+         einsum('abcdijkl->abdckjil',t)+einsum('abcdijkl->abdcljki',t)+
+         einsum('abcdijkl->abdcikjl',t)+einsum('abcdijkl->abdcilkj',t)-
+         einsum('abcdijkl->abdcklij',t)+einsum('abcdijkl->badcijkl',t)-
+         einsum('abcdijkl->badckjil',t)-einsum('abcdijkl->badcljki',t)-
+         einsum('abcdijkl->badcikjl',t)-einsum('abcdijkl->badcilkj',t)+
+         einsum('abcdijkl->badcklij',t)+einsum('abcdijkl->dcbaijkl',t)-
+         einsum('abcdijkl->dcbakjil',t)-einsum('abcdijkl->dcbaljki',t)-
+         einsum('abcdijkl->dcbaikjl',t)-einsum('abcdijkl->dcbailkj',t)+
+         einsum('abcdijkl->dcbaklij',t)+einsum('abcdijkl->bcadijkl',t)-
+         einsum('abcdijkl->bcadkjil',t)-einsum('abcdijkl->bcadljki',t)-
+         einsum('abcdijkl->bcadikjl',t)-einsum('abcdijkl->bcadilkj',t)+
+         einsum('abcdijkl->bcadklij',t)+einsum('abcdijkl->dbacijkl',t)-
+         einsum('abcdijkl->dbackjil',t)-einsum('abcdijkl->dbacljki',t)-
+         einsum('abcdijkl->dbacikjl',t)-einsum('abcdijkl->dbacilkj',t)+
+         einsum('abcdijkl->dbacklij',t)+einsum('abcdijkl->cabdijkl',t)-
+         einsum('abcdijkl->cabdkjil',t)-einsum('abcdijkl->cabdljki',t)-
+         einsum('abcdijkl->cabdikjl',t)-einsum('abcdijkl->cabdilkj',t)+
+         einsum('abcdijkl->cabdklij',t)+einsum('abcdijkl->cbdaijkl',t)-
+         einsum('abcdijkl->cbdakjil',t)-einsum('abcdijkl->cbdaljki',t)-
+         einsum('abcdijkl->cbdaikjl',t)-einsum('abcdijkl->cbdailkj',t)+
+         einsum('abcdijkl->cbdaklij',t))
+
+    # P(a/b/cd) P(k/l/ij)  <m,n||k,e> ts(a,m) td(b,e,i,j) td(c,d,n,l)		Q_{12d}	[29]
+    einsum_path =  ['einsum_path', (0, 1), (0, 2), (0, 1)]
+    t  = einsum('mnke,am,beij,cdnl->abcdijkl', gs[o,o,o,v], ts, td, td, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdkjil',t)-einsum('abcdijkl->abcdikjl',t)-
+         einsum('abcdijkl->abcdijlk',t)-einsum('abcdijkl->abcdljki',t)-
+         einsum('abcdijkl->abcdilkj',t)+einsum('abcdijkl->abcdklij',t)+
+         einsum('abcdijkl->abcdlkji',t)+einsum('abcdijkl->abcdljik',t)+
+         einsum('abcdijkl->abcdiljk',t)+einsum('abcdijkl->abcdkjli',t)+
+         einsum('abcdijkl->abcdiklj',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadkjil',t)+einsum('abcdijkl->cbadikjl',t)+
+         einsum('abcdijkl->cbadijlk',t)+einsum('abcdijkl->cbadljki',t)+
+         einsum('abcdijkl->cbadilkj',t)-einsum('abcdijkl->cbadklij',t)-
+         einsum('abcdijkl->cbadlkji',t)-einsum('abcdijkl->cbadljik',t)-
+         einsum('abcdijkl->cbadiljk',t)-einsum('abcdijkl->cbadkjli',t)-
+         einsum('abcdijkl->cbadiklj',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcakjil',t)+einsum('abcdijkl->dbcaikjl',t)+
+         einsum('abcdijkl->dbcaijlk',t)+einsum('abcdijkl->dbcaljki',t)+
+         einsum('abcdijkl->dbcailkj',t)-einsum('abcdijkl->dbcaklij',t)-
+         einsum('abcdijkl->dbcalkji',t)-einsum('abcdijkl->dbcaljik',t)-
+         einsum('abcdijkl->dbcailjk',t)-einsum('abcdijkl->dbcakjli',t)-
+         einsum('abcdijkl->dbcaiklj',t)-einsum('abcdijkl->bacdijkl',t)+
+         einsum('abcdijkl->bacdkjil',t)+einsum('abcdijkl->bacdikjl',t)+
+         einsum('abcdijkl->bacdijlk',t)+einsum('abcdijkl->bacdljki',t)+
+         einsum('abcdijkl->bacdilkj',t)-einsum('abcdijkl->bacdklij',t)-
+         einsum('abcdijkl->bacdlkji',t)-einsum('abcdijkl->bacdljik',t)-
+         einsum('abcdijkl->bacdiljk',t)-einsum('abcdijkl->bacdkjli',t)-
+         einsum('abcdijkl->bacdiklj',t)-einsum('abcdijkl->acbdijkl',t)+
+         einsum('abcdijkl->acbdkjil',t)+einsum('abcdijkl->acbdikjl',t)+
+         einsum('abcdijkl->acbdijlk',t)+einsum('abcdijkl->acbdljki',t)+
+         einsum('abcdijkl->acbdilkj',t)-einsum('abcdijkl->acbdklij',t)-
+         einsum('abcdijkl->acbdlkji',t)-einsum('abcdijkl->acbdljik',t)-
+         einsum('abcdijkl->acbdiljk',t)-einsum('abcdijkl->acbdkjli',t)-
+         einsum('abcdijkl->acbdiklj',t)-einsum('abcdijkl->adcbijkl',t)+
+         einsum('abcdijkl->adcbkjil',t)+einsum('abcdijkl->adcbikjl',t)+
+         einsum('abcdijkl->adcbijlk',t)+einsum('abcdijkl->adcbljki',t)+
+         einsum('abcdijkl->adcbilkj',t)-einsum('abcdijkl->adcbklij',t)-
+         einsum('abcdijkl->adcblkji',t)-einsum('abcdijkl->adcbljik',t)-
+         einsum('abcdijkl->adcbiljk',t)-einsum('abcdijkl->adcbkjli',t)-
+         einsum('abcdijkl->adcbiklj',t)+einsum('abcdijkl->cdabijkl',t)-
+         einsum('abcdijkl->cdabkjil',t)-einsum('abcdijkl->cdabikjl',t)-
+         einsum('abcdijkl->cdabijlk',t)-einsum('abcdijkl->cdabljki',t)-
+         einsum('abcdijkl->cdabilkj',t)+einsum('abcdijkl->cdabklij',t)+
+         einsum('abcdijkl->cdablkji',t)+einsum('abcdijkl->cdabljik',t)+
+         einsum('abcdijkl->cdabiljk',t)+einsum('abcdijkl->cdabkjli',t)+
+         einsum('abcdijkl->cdabiklj',t)+einsum('abcdijkl->dcbaijkl',t)-
+         einsum('abcdijkl->dcbakjil',t)-einsum('abcdijkl->dcbaikjl',t)-
+         einsum('abcdijkl->dcbaijlk',t)-einsum('abcdijkl->dcbaljki',t)-
+         einsum('abcdijkl->dcbailkj',t)+einsum('abcdijkl->dcbaklij',t)+
+         einsum('abcdijkl->dcbalkji',t)+einsum('abcdijkl->dcbaljik',t)+
+         einsum('abcdijkl->dcbailjk',t)+einsum('abcdijkl->dcbakjli',t)+
+         einsum('abcdijkl->dcbaiklj',t)+einsum('abcdijkl->cabdijkl',t)-
+         einsum('abcdijkl->cabdkjil',t)-einsum('abcdijkl->cabdikjl',t)-
+         einsum('abcdijkl->cabdijlk',t)-einsum('abcdijkl->cabdljki',t)-
+         einsum('abcdijkl->cabdilkj',t)+einsum('abcdijkl->cabdklij',t)+
+         einsum('abcdijkl->cabdlkji',t)+einsum('abcdijkl->cabdljik',t)+
+         einsum('abcdijkl->cabdiljk',t)+einsum('abcdijkl->cabdkjli',t)+
+         einsum('abcdijkl->cabdiklj',t)+einsum('abcdijkl->dacbijkl',t)-
+         einsum('abcdijkl->dacbkjil',t)-einsum('abcdijkl->dacbikjl',t)-
+         einsum('abcdijkl->dacbijlk',t)-einsum('abcdijkl->dacbljki',t)-
+         einsum('abcdijkl->dacbilkj',t)+einsum('abcdijkl->dacbklij',t)+
+         einsum('abcdijkl->dacblkji',t)+einsum('abcdijkl->dacbljik',t)+
+         einsum('abcdijkl->dacbiljk',t)+einsum('abcdijkl->dacbkjli',t)+
+         einsum('abcdijkl->dacbiklj',t)+einsum('abcdijkl->bcadijkl',t)-
+         einsum('abcdijkl->bcadkjil',t)-einsum('abcdijkl->bcadikjl',t)-
+         einsum('abcdijkl->bcadijlk',t)-einsum('abcdijkl->bcadljki',t)-
+         einsum('abcdijkl->bcadilkj',t)+einsum('abcdijkl->bcadklij',t)+
+         einsum('abcdijkl->bcadlkji',t)+einsum('abcdijkl->bcadljik',t)+
+         einsum('abcdijkl->bcadiljk',t)+einsum('abcdijkl->bcadkjli',t)+
+         einsum('abcdijkl->bcadiklj',t)+einsum('abcdijkl->bdcaijkl',t)-
+         einsum('abcdijkl->bdcakjil',t)-einsum('abcdijkl->bdcaikjl',t)-
+         einsum('abcdijkl->bdcaijlk',t)-einsum('abcdijkl->bdcaljki',t)-
+         einsum('abcdijkl->bdcailkj',t)+einsum('abcdijkl->bdcaklij',t)+
+         einsum('abcdijkl->bdcalkji',t)+einsum('abcdijkl->bdcaljik',t)+
+         einsum('abcdijkl->bdcailjk',t)+einsum('abcdijkl->bdcakjli',t)+
+         einsum('abcdijkl->bdcaiklj',t))
+
+    # -P(a/bcd) P(ij/kl)  <m,n||e,f> ts(e,m) td(a,f,i,j) tt(b,c,d,n,k,l)		Q_{13a}	[50]
+    einsum_path =  ['einsum_path', (0, 1), (0, 2), (0, 1)]
+    t  = -einsum('mnef,em,afij,bcdnkl->abcdijkl', gs[o,o,v,v], ts, td, tt, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdkjil',t)-einsum('abcdijkl->abcdljki',t)-
+         einsum('abcdijkl->abcdikjl',t)-einsum('abcdijkl->abcdilkj',t)+
+         einsum('abcdijkl->abcdklij',t)-einsum('abcdijkl->bacdijkl',t)+
+         einsum('abcdijkl->bacdkjil',t)+einsum('abcdijkl->bacdljki',t)+
+         einsum('abcdijkl->bacdikjl',t)+einsum('abcdijkl->bacdilkj',t)-
+         einsum('abcdijkl->bacdklij',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadkjil',t)+einsum('abcdijkl->cbadljki',t)+
+         einsum('abcdijkl->cbadikjl',t)+einsum('abcdijkl->cbadilkj',t)-
+         einsum('abcdijkl->cbadklij',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcakjil',t)+einsum('abcdijkl->dbcaljki',t)+
+         einsum('abcdijkl->dbcaikjl',t)+einsum('abcdijkl->dbcailkj',t)-
+         einsum('abcdijkl->dbcaklij',t))
+
+    # -P(ab/cd) P(i/jkl)  <m,n||e,f> ts(e,m) td(a,b,i,n) tt(f,c,d,j,k,l)		Q_{13b}	[49]
+    einsum_path =  ['einsum_path', (0, 1), (1, 2), (0, 1)]
+    t  = -einsum('mnef,em,abin,fcdjkl->abcdijkl', gs[o,o,v,v], ts, td, tt, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdjikl',t)-einsum('abcdijkl->abcdkjil',t)-
+         einsum('abcdijkl->abcdljki',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadjikl',t)+einsum('abcdijkl->cbadkjil',t)+
+         einsum('abcdijkl->cbadljki',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcajikl',t)+einsum('abcdijkl->dbcakjil',t)+
+         einsum('abcdijkl->dbcaljki',t)-einsum('abcdijkl->acbdijkl',t)+
+         einsum('abcdijkl->acbdjikl',t)+einsum('abcdijkl->acbdkjil',t)+
+         einsum('abcdijkl->acbdljki',t)-einsum('abcdijkl->adcbijkl',t)+
+         einsum('abcdijkl->adcbjikl',t)+einsum('abcdijkl->adcbkjil',t)+
+         einsum('abcdijkl->adcbljki',t)+einsum('abcdijkl->cdabijkl',t)-
+         einsum('abcdijkl->cdabjikl',t)-einsum('abcdijkl->cdabkjil',t)-
+         einsum('abcdijkl->cdabljki',t))
+
+    # 0.5 P(ab/cd) P(i/jkl)  <m,n||e,f> ts(e,i) td(a,b,m,n) tt(f,c,d,j,k,l)		Q_{13c}	[48]
+    einsum_path =  ['einsum_path', (0, 1), (0, 2), (0, 1)]
+    t  = 0.5 * einsum('mnef,ei,abmn,fcdjkl->abcdijkl', gs[o,o,v,v], ts, td, tt, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdjikl',t)-einsum('abcdijkl->abcdkjil',t)-
+         einsum('abcdijkl->abcdljki',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadjikl',t)+einsum('abcdijkl->cbadkjil',t)+
+         einsum('abcdijkl->cbadljki',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcajikl',t)+einsum('abcdijkl->dbcakjil',t)+
+         einsum('abcdijkl->dbcaljki',t)-einsum('abcdijkl->acbdijkl',t)+
+         einsum('abcdijkl->acbdjikl',t)+einsum('abcdijkl->acbdkjil',t)+
+         einsum('abcdijkl->acbdljki',t)-einsum('abcdijkl->adcbijkl',t)+
+         einsum('abcdijkl->adcbjikl',t)+einsum('abcdijkl->adcbkjil',t)+
+         einsum('abcdijkl->adcbljki',t)+einsum('abcdijkl->cdabijkl',t)-
+         einsum('abcdijkl->cdabjikl',t)-einsum('abcdijkl->cdabkjil',t)-
+         einsum('abcdijkl->cdabljki',t))
+
+    # 0.5 P(a/bcd) P(ij/kl)  <m,n||e,f> ts(a,m) td(e,f,i,j) tt(b,c,d,n,k,l)		Q_{13d}	[46]
+    einsum_path =  ['einsum_path', (0, 2), (0, 2), (0, 1)]
+    t  = 0.5 * einsum('mnef,am,efij,bcdnkl->abcdijkl', gs[o,o,v,v], ts, td, tt, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdkjil',t)-einsum('abcdijkl->abcdljki',t)-
+         einsum('abcdijkl->abcdikjl',t)-einsum('abcdijkl->abcdilkj',t)+
+         einsum('abcdijkl->abcdklij',t)-einsum('abcdijkl->bacdijkl',t)+
+         einsum('abcdijkl->bacdkjil',t)+einsum('abcdijkl->bacdljki',t)+
+         einsum('abcdijkl->bacdikjl',t)+einsum('abcdijkl->bacdilkj',t)-
+         einsum('abcdijkl->bacdklij',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadkjil',t)+einsum('abcdijkl->cbadljki',t)+
+         einsum('abcdijkl->cbadikjl',t)+einsum('abcdijkl->cbadilkj',t)-
+         einsum('abcdijkl->cbadklij',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcakjil',t)+einsum('abcdijkl->dbcaljki',t)+
+         einsum('abcdijkl->dbcaikjl',t)+einsum('abcdijkl->dbcailkj',t)-
+         einsum('abcdijkl->dbcaklij',t))
+
+    # -P(a/bcd) P(i/j/kl)  <n,m||e,f> ts(e,i) td(a,f,m,j) tt(b,c,d,n,k,l)		Q_{13e}	[41]
+    einsum_path =  ['einsum_path', (0, 2), (0, 2), (0, 1)]
+    t  = -einsum('nmef,ei,afmj,bcdnkl->abcdijkl', gs[o,o,v,v], ts, td, tt, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdkjil',t)-einsum('abcdijkl->abcdljki',t)-
+         einsum('abcdijkl->abcdjikl',t)-einsum('abcdijkl->abcdikjl',t)-
+         einsum('abcdijkl->abcdilkj',t)+einsum('abcdijkl->abcdklij',t)+
+         einsum('abcdijkl->abcdlkji',t)+einsum('abcdijkl->abcdkijl',t)+
+         einsum('abcdijkl->abcdlikj',t)+einsum('abcdijkl->abcdjkil',t)+
+         einsum('abcdijkl->abcdjlki',t)-einsum('abcdijkl->bacdijkl',t)+
+         einsum('abcdijkl->bacdkjil',t)+einsum('abcdijkl->bacdljki',t)+
+         einsum('abcdijkl->bacdjikl',t)+einsum('abcdijkl->bacdikjl',t)+
+         einsum('abcdijkl->bacdilkj',t)-einsum('abcdijkl->bacdklij',t)-
+         einsum('abcdijkl->bacdlkji',t)-einsum('abcdijkl->bacdkijl',t)-
+         einsum('abcdijkl->bacdlikj',t)-einsum('abcdijkl->bacdjkil',t)-
+         einsum('abcdijkl->bacdjlki',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadkjil',t)+einsum('abcdijkl->cbadljki',t)+
+         einsum('abcdijkl->cbadjikl',t)+einsum('abcdijkl->cbadikjl',t)+
+         einsum('abcdijkl->cbadilkj',t)-einsum('abcdijkl->cbadklij',t)-
+         einsum('abcdijkl->cbadlkji',t)-einsum('abcdijkl->cbadkijl',t)-
+         einsum('abcdijkl->cbadlikj',t)-einsum('abcdijkl->cbadjkil',t)-
+         einsum('abcdijkl->cbadjlki',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcakjil',t)+einsum('abcdijkl->dbcaljki',t)+
+         einsum('abcdijkl->dbcajikl',t)+einsum('abcdijkl->dbcaikjl',t)+
+         einsum('abcdijkl->dbcailkj',t)-einsum('abcdijkl->dbcaklij',t)-
+         einsum('abcdijkl->dbcalkji',t)-einsum('abcdijkl->dbcakijl',t)-
+         einsum('abcdijkl->dbcalikj',t)-einsum('abcdijkl->dbcajkil',t)-
+         einsum('abcdijkl->dbcajlki',t))
+
+    # -P(a/b/cd) P(i/jkl)  <n,m||e,f> ts(a,m) td(e,b,i,n) tt(f,c,d,j,k,l)		Q_{13f}	[42]
+    einsum_path =  ['einsum_path', (0, 2), (0, 2), (0, 1)]
+    t  = -einsum('nmef,am,ebin,fcdjkl->abcdijkl', gs[o,o,v,v], ts, td, tt, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdjikl',t)-einsum('abcdijkl->abcdkjil',t)-
+         einsum('abcdijkl->abcdljki',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadjikl',t)+einsum('abcdijkl->cbadkjil',t)+
+         einsum('abcdijkl->cbadljki',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcajikl',t)+einsum('abcdijkl->dbcakjil',t)+
+         einsum('abcdijkl->dbcaljki',t)-einsum('abcdijkl->bacdijkl',t)+
+         einsum('abcdijkl->bacdjikl',t)+einsum('abcdijkl->bacdkjil',t)+
+         einsum('abcdijkl->bacdljki',t)-einsum('abcdijkl->acbdijkl',t)+
+         einsum('abcdijkl->acbdjikl',t)+einsum('abcdijkl->acbdkjil',t)+
+         einsum('abcdijkl->acbdljki',t)-einsum('abcdijkl->adcbijkl',t)+
+         einsum('abcdijkl->adcbjikl',t)+einsum('abcdijkl->adcbkjil',t)+
+         einsum('abcdijkl->adcbljki',t)+einsum('abcdijkl->cdabijkl',t)-
+         einsum('abcdijkl->cdabjikl',t)-einsum('abcdijkl->cdabkjil',t)-
+         einsum('abcdijkl->cdabljki',t)+einsum('abcdijkl->dcbaijkl',t)-
+         einsum('abcdijkl->dcbajikl',t)-einsum('abcdijkl->dcbakjil',t)-
+         einsum('abcdijkl->dcbaljki',t)+einsum('abcdijkl->cabdijkl',t)-
+         einsum('abcdijkl->cabdjikl',t)-einsum('abcdijkl->cabdkjil',t)-
+         einsum('abcdijkl->cabdljki',t)+einsum('abcdijkl->dacbijkl',t)-
+         einsum('abcdijkl->dacbjikl',t)-einsum('abcdijkl->dacbkjil',t)-
+         einsum('abcdijkl->dacbljki',t)+einsum('abcdijkl->bcadijkl',t)-
+         einsum('abcdijkl->bcadjikl',t)-einsum('abcdijkl->bcadkjil',t)-
+         einsum('abcdijkl->bcadljki',t)+einsum('abcdijkl->bdcaijkl',t)-
+         einsum('abcdijkl->bdcajikl',t)-einsum('abcdijkl->bdcakjil',t)-
+         einsum('abcdijkl->bdcaljki',t))
+
+    # 0.5 P(a/bcd) P(i/l/jk)  <m,n||e,f> ts(e,i) td(f,a,j,k) tt(b,c,d,m,n,l)		Q_{13g}	[47]
+    einsum_path =  ['einsum_path', (0, 1), (0, 2), (0, 1)]
+    t  = 0.5 * einsum('mnef,ei,fajk,bcdmnl->abcdijkl', gs[o,o,v,v], ts, td, tt, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdjikl',t)-einsum('abcdijkl->abcdkjil',t)-
+         einsum('abcdijkl->abcdljki',t)-einsum('abcdijkl->abcdilkj',t)-
+         einsum('abcdijkl->abcdijlk',t)+einsum('abcdijkl->abcdjilk',t)+
+         einsum('abcdijkl->abcdklij',t)+einsum('abcdijkl->abcdjlki',t)+
+         einsum('abcdijkl->abcdkjli',t)+einsum('abcdijkl->abcdlikj',t)+
+         einsum('abcdijkl->abcdljik',t)-einsum('abcdijkl->bacdijkl',t)+
+         einsum('abcdijkl->bacdjikl',t)+einsum('abcdijkl->bacdkjil',t)+
+         einsum('abcdijkl->bacdljki',t)+einsum('abcdijkl->bacdilkj',t)+
+         einsum('abcdijkl->bacdijlk',t)-einsum('abcdijkl->bacdjilk',t)-
+         einsum('abcdijkl->bacdklij',t)-einsum('abcdijkl->bacdjlki',t)-
+         einsum('abcdijkl->bacdkjli',t)-einsum('abcdijkl->bacdlikj',t)-
+         einsum('abcdijkl->bacdljik',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadjikl',t)+einsum('abcdijkl->cbadkjil',t)+
+         einsum('abcdijkl->cbadljki',t)+einsum('abcdijkl->cbadilkj',t)+
+         einsum('abcdijkl->cbadijlk',t)-einsum('abcdijkl->cbadjilk',t)-
+         einsum('abcdijkl->cbadklij',t)-einsum('abcdijkl->cbadjlki',t)-
+         einsum('abcdijkl->cbadkjli',t)-einsum('abcdijkl->cbadlikj',t)-
+         einsum('abcdijkl->cbadljik',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcajikl',t)+einsum('abcdijkl->dbcakjil',t)+
+         einsum('abcdijkl->dbcaljki',t)+einsum('abcdijkl->dbcailkj',t)+
+         einsum('abcdijkl->dbcaijlk',t)-einsum('abcdijkl->dbcajilk',t)-
+         einsum('abcdijkl->dbcaklij',t)-einsum('abcdijkl->dbcajlki',t)-
+         einsum('abcdijkl->dbcakjli',t)-einsum('abcdijkl->dbcalikj',t)-
+         einsum('abcdijkl->dbcaljik',t))
+
+    # 0.5 P(a/d/bc) P(i/jkl)  <m,n||e,f> ts(a,m) td(b,c,n,i) tt(e,f,d,j,k,l)		Q_{13h}	[45]
+    einsum_path =  ['einsum_path', (0, 3), (0, 2), (0, 1)]
+    t  = 0.5 * einsum('mnef,am,bcni,efdjkl->abcdijkl', gs[o,o,v,v], ts, td, tt, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdjikl',t)-einsum('abcdijkl->abcdkjil',t)-
+         einsum('abcdijkl->abcdljki',t)-einsum('abcdijkl->bacdijkl',t)+
+         einsum('abcdijkl->bacdjikl',t)+einsum('abcdijkl->bacdkjil',t)+
+         einsum('abcdijkl->bacdljki',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadjikl',t)+einsum('abcdijkl->cbadkjil',t)+
+         einsum('abcdijkl->cbadljki',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcajikl',t)+einsum('abcdijkl->dbcakjil',t)+
+         einsum('abcdijkl->dbcaljki',t)-einsum('abcdijkl->adcbijkl',t)+
+         einsum('abcdijkl->adcbjikl',t)+einsum('abcdijkl->adcbkjil',t)+
+         einsum('abcdijkl->adcbljki',t)-einsum('abcdijkl->abdcijkl',t)+
+         einsum('abcdijkl->abdcjikl',t)+einsum('abcdijkl->abdckjil',t)+
+         einsum('abcdijkl->abdcljki',t)+einsum('abcdijkl->badcijkl',t)-
+         einsum('abcdijkl->badcjikl',t)-einsum('abcdijkl->badckjil',t)-
+         einsum('abcdijkl->badcljki',t)+einsum('abcdijkl->cdabijkl',t)-
+         einsum('abcdijkl->cdabjikl',t)-einsum('abcdijkl->cdabkjil',t)-
+         einsum('abcdijkl->cdabljki',t)+einsum('abcdijkl->bdcaijkl',t)-
+         einsum('abcdijkl->bdcajikl',t)-einsum('abcdijkl->bdcakjil',t)-
+         einsum('abcdijkl->bdcaljki',t)+einsum('abcdijkl->cbdaijkl',t)-
+         einsum('abcdijkl->cbdajikl',t)-einsum('abcdijkl->cbdakjil',t)-
+         einsum('abcdijkl->cbdaljki',t)+einsum('abcdijkl->dacbijkl',t)-
+         einsum('abcdijkl->dacbjikl',t)-einsum('abcdijkl->dacbkjil',t)-
+         einsum('abcdijkl->dacbljki',t)+einsum('abcdijkl->dbacijkl',t)-
+         einsum('abcdijkl->dbacjikl',t)-einsum('abcdijkl->dbackjil',t)-
+         einsum('abcdijkl->dbacljki',t))
+
+    # -P(ab/cd) P(i/j/kl)  <m,n||e,f> ts(e,i) td(a,b,m,j) tt(f,c,d,n,k,l)		Q_{13i}	[43]
+    einsum_path =  ['einsum_path', (0, 3), (0, 2), (0, 1)]
+    t  = -einsum('mnef,ei,abmj,fcdnkl->abcdijkl', gs[o,o,v,v], ts, td, tt, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdkjil',t)-einsum('abcdijkl->abcdljki',t)-
+         einsum('abcdijkl->abcdjikl',t)-einsum('abcdijkl->abcdikjl',t)-
+         einsum('abcdijkl->abcdilkj',t)+einsum('abcdijkl->abcdklij',t)+
+         einsum('abcdijkl->abcdlkji',t)+einsum('abcdijkl->abcdkijl',t)+
+         einsum('abcdijkl->abcdlikj',t)+einsum('abcdijkl->abcdjkil',t)+
+         einsum('abcdijkl->abcdjlki',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadkjil',t)+einsum('abcdijkl->cbadljki',t)+
+         einsum('abcdijkl->cbadjikl',t)+einsum('abcdijkl->cbadikjl',t)+
+         einsum('abcdijkl->cbadilkj',t)-einsum('abcdijkl->cbadklij',t)-
+         einsum('abcdijkl->cbadlkji',t)-einsum('abcdijkl->cbadkijl',t)-
+         einsum('abcdijkl->cbadlikj',t)-einsum('abcdijkl->cbadjkil',t)-
+         einsum('abcdijkl->cbadjlki',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcakjil',t)+einsum('abcdijkl->dbcaljki',t)+
+         einsum('abcdijkl->dbcajikl',t)+einsum('abcdijkl->dbcaikjl',t)+
+         einsum('abcdijkl->dbcailkj',t)-einsum('abcdijkl->dbcaklij',t)-
+         einsum('abcdijkl->dbcalkji',t)-einsum('abcdijkl->dbcakijl',t)-
+         einsum('abcdijkl->dbcalikj',t)-einsum('abcdijkl->dbcajkil',t)-
+         einsum('abcdijkl->dbcajlki',t)-einsum('abcdijkl->acbdijkl',t)+
+         einsum('abcdijkl->acbdkjil',t)+einsum('abcdijkl->acbdljki',t)+
+         einsum('abcdijkl->acbdjikl',t)+einsum('abcdijkl->acbdikjl',t)+
+         einsum('abcdijkl->acbdilkj',t)-einsum('abcdijkl->acbdklij',t)-
+         einsum('abcdijkl->acbdlkji',t)-einsum('abcdijkl->acbdkijl',t)-
+         einsum('abcdijkl->acbdlikj',t)-einsum('abcdijkl->acbdjkil',t)-
+         einsum('abcdijkl->acbdjlki',t)-einsum('abcdijkl->adcbijkl',t)+
+         einsum('abcdijkl->adcbkjil',t)+einsum('abcdijkl->adcbljki',t)+
+         einsum('abcdijkl->adcbjikl',t)+einsum('abcdijkl->adcbikjl',t)+
+         einsum('abcdijkl->adcbilkj',t)-einsum('abcdijkl->adcbklij',t)-
+         einsum('abcdijkl->adcblkji',t)-einsum('abcdijkl->adcbkijl',t)-
+         einsum('abcdijkl->adcblikj',t)-einsum('abcdijkl->adcbjkil',t)-
+         einsum('abcdijkl->adcbjlki',t)+einsum('abcdijkl->cdabijkl',t)-
+         einsum('abcdijkl->cdabkjil',t)-einsum('abcdijkl->cdabljki',t)-
+         einsum('abcdijkl->cdabjikl',t)-einsum('abcdijkl->cdabikjl',t)-
+         einsum('abcdijkl->cdabilkj',t)+einsum('abcdijkl->cdabklij',t)+
+         einsum('abcdijkl->cdablkji',t)+einsum('abcdijkl->cdabkijl',t)+
+         einsum('abcdijkl->cdablikj',t)+einsum('abcdijkl->cdabjkil',t)+
+         einsum('abcdijkl->cdabjlki',t))
+
+    # -P(a/b/cd) P(ij/kl)  <m,n||e,f> ts(a,m) td(e,b,i,j) tt(f,c,d,n,k,l)		Q_{13j}	[44]
+    einsum_path =  ['einsum_path', (0, 3), (0, 2), (0, 1)]
+    t  = -einsum('mnef,am,ebij,fcdnkl->abcdijkl', gs[o,o,v,v], ts, td, tt, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdkjil',t)-einsum('abcdijkl->abcdljki',t)-
+         einsum('abcdijkl->abcdikjl',t)-einsum('abcdijkl->abcdilkj',t)+
+         einsum('abcdijkl->abcdklij',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadkjil',t)+einsum('abcdijkl->cbadljki',t)+
+         einsum('abcdijkl->cbadikjl',t)+einsum('abcdijkl->cbadilkj',t)-
+         einsum('abcdijkl->cbadklij',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcakjil',t)+einsum('abcdijkl->dbcaljki',t)+
+         einsum('abcdijkl->dbcaikjl',t)+einsum('abcdijkl->dbcailkj',t)-
+         einsum('abcdijkl->dbcaklij',t)-einsum('abcdijkl->bacdijkl',t)+
+         einsum('abcdijkl->bacdkjil',t)+einsum('abcdijkl->bacdljki',t)+
+         einsum('abcdijkl->bacdikjl',t)+einsum('abcdijkl->bacdilkj',t)-
+         einsum('abcdijkl->bacdklij',t)-einsum('abcdijkl->acbdijkl',t)+
+         einsum('abcdijkl->acbdkjil',t)+einsum('abcdijkl->acbdljki',t)+
+         einsum('abcdijkl->acbdikjl',t)+einsum('abcdijkl->acbdilkj',t)-
+         einsum('abcdijkl->acbdklij',t)-einsum('abcdijkl->adcbijkl',t)+
+         einsum('abcdijkl->adcbkjil',t)+einsum('abcdijkl->adcbljki',t)+
+         einsum('abcdijkl->adcbikjl',t)+einsum('abcdijkl->adcbilkj',t)-
+         einsum('abcdijkl->adcbklij',t)+einsum('abcdijkl->cdabijkl',t)-
+         einsum('abcdijkl->cdabkjil',t)-einsum('abcdijkl->cdabljki',t)-
+         einsum('abcdijkl->cdabikjl',t)-einsum('abcdijkl->cdabilkj',t)+
+         einsum('abcdijkl->cdabklij',t)+einsum('abcdijkl->dcbaijkl',t)-
+         einsum('abcdijkl->dcbakjil',t)-einsum('abcdijkl->dcbaljki',t)-
+         einsum('abcdijkl->dcbaikjl',t)-einsum('abcdijkl->dcbailkj',t)+
+         einsum('abcdijkl->dcbaklij',t)+einsum('abcdijkl->cabdijkl',t)-
+         einsum('abcdijkl->cabdkjil',t)-einsum('abcdijkl->cabdljki',t)-
+         einsum('abcdijkl->cabdikjl',t)-einsum('abcdijkl->cabdilkj',t)+
+         einsum('abcdijkl->cabdklij',t)+einsum('abcdijkl->dacbijkl',t)-
+         einsum('abcdijkl->dacbkjil',t)-einsum('abcdijkl->dacbljki',t)-
+         einsum('abcdijkl->dacbikjl',t)-einsum('abcdijkl->dacbilkj',t)+
+         einsum('abcdijkl->dacbklij',t)+einsum('abcdijkl->bcadijkl',t)-
+         einsum('abcdijkl->bcadkjil',t)-einsum('abcdijkl->bcadljki',t)-
+         einsum('abcdijkl->bcadikjl',t)-einsum('abcdijkl->bcadilkj',t)+
+         einsum('abcdijkl->bcadklij',t)+einsum('abcdijkl->bdcaijkl',t)-
+         einsum('abcdijkl->bdcakjil',t)-einsum('abcdijkl->bdcaljki',t)-
+         einsum('abcdijkl->bdcaikjl',t)-einsum('abcdijkl->bdcailkj',t)+
+         einsum('abcdijkl->bdcaklij',t))
+
+    #  P(a/bcd) P(kl/ij)  <m,n||e,f> ts(e,i) ts(f,j) ts(a,m) tt(b,c,d,n,k,l)		Q_{14a}	[51]
+    einsum_path =  ['einsum_path', (0, 1), (0, 3), (0, 2), (0, 1)]
+    t  = einsum('mnef,ei,fj,am,bcdnkl->abcdijkl', gs[o,o,v,v], ts, ts, ts, tt, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdkjil',t)-einsum('abcdijkl->abcdikjl',t)-
+         einsum('abcdijkl->abcdljki',t)-einsum('abcdijkl->abcdilkj',t)+
+         einsum('abcdijkl->abcdklij',t)-einsum('abcdijkl->bacdijkl',t)+
+         einsum('abcdijkl->bacdkjil',t)+einsum('abcdijkl->bacdikjl',t)+
+         einsum('abcdijkl->bacdljki',t)+einsum('abcdijkl->bacdilkj',t)-
+         einsum('abcdijkl->bacdklij',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadkjil',t)+einsum('abcdijkl->cbadikjl',t)+
+         einsum('abcdijkl->cbadljki',t)+einsum('abcdijkl->cbadilkj',t)-
+         einsum('abcdijkl->cbadklij',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcakjil',t)+einsum('abcdijkl->dbcaikjl',t)+
+         einsum('abcdijkl->dbcaljki',t)+einsum('abcdijkl->dbcailkj',t)-
+         einsum('abcdijkl->dbcaklij',t))
+
+    #  P(cd/ab) P(i/jkl)  <m,n||e,f> ts(e,i) ts(a,m) ts(b,n) tt(f,c,d,j,k,l)		Q_{14b}	[53]
+    einsum_path =  ['einsum_path', (0, 1), (0, 3), (0, 2), (0, 1)]
+    t  = einsum('mnef,ei,am,bn,fcdjkl->abcdijkl', gs[o,o,v,v], ts, ts, ts, tt, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdjikl',t)-einsum('abcdijkl->abcdkjil',t)-
+         einsum('abcdijkl->abcdljki',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadjikl',t)+einsum('abcdijkl->cbadkjil',t)+
+         einsum('abcdijkl->cbadljki',t)-einsum('abcdijkl->acbdijkl',t)+
+         einsum('abcdijkl->acbdjikl',t)+einsum('abcdijkl->acbdkjil',t)+
+         einsum('abcdijkl->acbdljki',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcajikl',t)+einsum('abcdijkl->dbcakjil',t)+
+         einsum('abcdijkl->dbcaljki',t)-einsum('abcdijkl->adcbijkl',t)+
+         einsum('abcdijkl->adcbjikl',t)+einsum('abcdijkl->adcbkjil',t)+
+         einsum('abcdijkl->adcbljki',t)+einsum('abcdijkl->cdabijkl',t)-
+         einsum('abcdijkl->cdabjikl',t)-einsum('abcdijkl->cdabkjil',t)-
+         einsum('abcdijkl->cdabljki',t))
+
+    #  P(ab/cd) P(kl/ij)  <m,n||e,f> ts(e,i) ts(f,j) td(a,b,k,m) td(c,d,n,l)		Q_{15a}	[51]
+    einsum_path =  ['einsum_path', (0, 1), (0, 3), (0, 2), (0, 1)]
+    t  = einsum('mnef,ei,fj,abkm,cdnl->abcdijkl', gs[o,o,v,v], ts, ts, td, td, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdkjil',t)-einsum('abcdijkl->abcdikjl',t)-
+         einsum('abcdijkl->abcdljki',t)-einsum('abcdijkl->abcdilkj',t)+
+         einsum('abcdijkl->abcdklij',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadkjil',t)+einsum('abcdijkl->cbadikjl',t)+
+         einsum('abcdijkl->cbadljki',t)+einsum('abcdijkl->cbadilkj',t)-
+         einsum('abcdijkl->cbadklij',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcakjil',t)+einsum('abcdijkl->dbcaikjl',t)+
+         einsum('abcdijkl->dbcaljki',t)+einsum('abcdijkl->dbcailkj',t)-
+         einsum('abcdijkl->dbcaklij',t)-einsum('abcdijkl->acbdijkl',t)+
+         einsum('abcdijkl->acbdkjil',t)+einsum('abcdijkl->acbdikjl',t)+
+         einsum('abcdijkl->acbdljki',t)+einsum('abcdijkl->acbdilkj',t)-
+         einsum('abcdijkl->acbdklij',t)-einsum('abcdijkl->adcbijkl',t)+
+         einsum('abcdijkl->adcbkjil',t)+einsum('abcdijkl->adcbikjl',t)+
+         einsum('abcdijkl->adcbljki',t)+einsum('abcdijkl->adcbilkj',t)-
+         einsum('abcdijkl->adcbklij',t)+einsum('abcdijkl->cdabijkl',t)-
+         einsum('abcdijkl->cdabkjil',t)-einsum('abcdijkl->cdabikjl',t)-
+         einsum('abcdijkl->cdabljki',t)-einsum('abcdijkl->cdabilkj',t)+
+         einsum('abcdijkl->cdabklij',t))
+
+    #  P(cd/ab) P(ij/kl)  <m,n||e,f> ts(a,m) ts(b,n) td(c,e,i,j) td(f,d,k,l)		Q_{15b}	[52]
+    einsum_path =  ['einsum_path', (0, 1), (0, 3), (0, 2), (0, 1)]
+    t  = einsum('mnef,am,bn,ceij,fdkl->abcdijkl', gs[o,o,v,v], ts, ts, td, td, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdkjil',t)-einsum('abcdijkl->abcdljki',t)-
+         einsum('abcdijkl->abcdikjl',t)-einsum('abcdijkl->abcdilkj',t)+
+         einsum('abcdijkl->abcdklij',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadkjil',t)+einsum('abcdijkl->cbadljki',t)+
+         einsum('abcdijkl->cbadikjl',t)+einsum('abcdijkl->cbadilkj',t)-
+         einsum('abcdijkl->cbadklij',t)-einsum('abcdijkl->acbdijkl',t)+
+         einsum('abcdijkl->acbdkjil',t)+einsum('abcdijkl->acbdljki',t)+
+         einsum('abcdijkl->acbdikjl',t)+einsum('abcdijkl->acbdilkj',t)-
+         einsum('abcdijkl->acbdklij',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcakjil',t)+einsum('abcdijkl->dbcaljki',t)+
+         einsum('abcdijkl->dbcaikjl',t)+einsum('abcdijkl->dbcailkj',t)-
+         einsum('abcdijkl->dbcaklij',t)-einsum('abcdijkl->adcbijkl',t)+
+         einsum('abcdijkl->adcbkjil',t)+einsum('abcdijkl->adcbljki',t)+
+         einsum('abcdijkl->adcbikjl',t)+einsum('abcdijkl->adcbilkj',t)-
+         einsum('abcdijkl->adcbklij',t)+einsum('abcdijkl->cdabijkl',t)-
+         einsum('abcdijkl->cdabkjil',t)-einsum('abcdijkl->cdabljki',t)-
+         einsum('abcdijkl->cdabikjl',t)-einsum('abcdijkl->cdabilkj',t)+
+         einsum('abcdijkl->cdabklij',t))
+
+    # P(a/b/cd) P(i/l/jk)  <m,n||e,f> ts(e,i) ts(a,m) td(b,f,j,k) td(c,d,n,l)		Q_{15c}	[54]
+    einsum_path =  ['einsum_path', (0, 1), (0, 3), (0, 2), (0, 1)]
+    t  = einsum('mnef,ei,am,bfjk,cdnl->abcdijkl', gs[o,o,v,v], ts, ts, td, td, optimize = einsum_path)
+    T += (t-einsum('abcdijkl->abcdjikl',t)-einsum('abcdijkl->abcdkjil',t)-
+         einsum('abcdijkl->abcdljki',t)-einsum('abcdijkl->abcdilkj',t)-
+         einsum('abcdijkl->abcdijlk',t)+einsum('abcdijkl->abcdjilk',t)+
+         einsum('abcdijkl->abcdklij',t)+einsum('abcdijkl->abcdjlki',t)+
+         einsum('abcdijkl->abcdkjli',t)+einsum('abcdijkl->abcdlikj',t)+
+         einsum('abcdijkl->abcdljik',t)-einsum('abcdijkl->cbadijkl',t)+
+         einsum('abcdijkl->cbadjikl',t)+einsum('abcdijkl->cbadkjil',t)+
+         einsum('abcdijkl->cbadljki',t)+einsum('abcdijkl->cbadilkj',t)+
+         einsum('abcdijkl->cbadijlk',t)-einsum('abcdijkl->cbadjilk',t)-
+         einsum('abcdijkl->cbadklij',t)-einsum('abcdijkl->cbadjlki',t)-
+         einsum('abcdijkl->cbadkjli',t)-einsum('abcdijkl->cbadlikj',t)-
+         einsum('abcdijkl->cbadljik',t)-einsum('abcdijkl->dbcaijkl',t)+
+         einsum('abcdijkl->dbcajikl',t)+einsum('abcdijkl->dbcakjil',t)+
+         einsum('abcdijkl->dbcaljki',t)+einsum('abcdijkl->dbcailkj',t)+
+         einsum('abcdijkl->dbcaijlk',t)-einsum('abcdijkl->dbcajilk',t)-
+         einsum('abcdijkl->dbcaklij',t)-einsum('abcdijkl->dbcajlki',t)-
+         einsum('abcdijkl->dbcakjli',t)-einsum('abcdijkl->dbcalikj',t)-
+         einsum('abcdijkl->dbcaljik',t)-einsum('abcdijkl->bacdijkl',t)+
+         einsum('abcdijkl->bacdjikl',t)+einsum('abcdijkl->bacdkjil',t)+
+         einsum('abcdijkl->bacdljki',t)+einsum('abcdijkl->bacdilkj',t)+
+         einsum('abcdijkl->bacdijlk',t)-einsum('abcdijkl->bacdjilk',t)-
+         einsum('abcdijkl->bacdklij',t)-einsum('abcdijkl->bacdjlki',t)-
+         einsum('abcdijkl->bacdkjli',t)-einsum('abcdijkl->bacdlikj',t)-
+         einsum('abcdijkl->bacdljik',t)-einsum('abcdijkl->acbdijkl',t)+
+         einsum('abcdijkl->acbdjikl',t)+einsum('abcdijkl->acbdkjil',t)+
+         einsum('abcdijkl->acbdljki',t)+einsum('abcdijkl->acbdilkj',t)+
+         einsum('abcdijkl->acbdijlk',t)-einsum('abcdijkl->acbdjilk',t)-
+         einsum('abcdijkl->acbdklij',t)-einsum('abcdijkl->acbdjlki',t)-
+         einsum('abcdijkl->acbdkjli',t)-einsum('abcdijkl->acbdlikj',t)-
+         einsum('abcdijkl->acbdljik',t)-einsum('abcdijkl->adcbijkl',t)+
+         einsum('abcdijkl->adcbjikl',t)+einsum('abcdijkl->adcbkjil',t)+
+         einsum('abcdijkl->adcbljki',t)+einsum('abcdijkl->adcbilkj',t)+
+         einsum('abcdijkl->adcbijlk',t)-einsum('abcdijkl->adcbjilk',t)-
+         einsum('abcdijkl->adcbklij',t)-einsum('abcdijkl->adcbjlki',t)-
+         einsum('abcdijkl->adcbkjli',t)-einsum('abcdijkl->adcblikj',t)-
+         einsum('abcdijkl->adcbljik',t)+einsum('abcdijkl->cdabijkl',t)-
+         einsum('abcdijkl->cdabjikl',t)-einsum('abcdijkl->cdabkjil',t)-
+         einsum('abcdijkl->cdabljki',t)-einsum('abcdijkl->cdabilkj',t)-
+         einsum('abcdijkl->cdabijlk',t)+einsum('abcdijkl->cdabjilk',t)+
+         einsum('abcdijkl->cdabklij',t)+einsum('abcdijkl->cdabjlki',t)+
+         einsum('abcdijkl->cdabkjli',t)+einsum('abcdijkl->cdablikj',t)+
+         einsum('abcdijkl->cdabljik',t)+einsum('abcdijkl->dcbaijkl',t)-
+         einsum('abcdijkl->dcbajikl',t)-einsum('abcdijkl->dcbakjil',t)-
+         einsum('abcdijkl->dcbaljki',t)-einsum('abcdijkl->dcbailkj',t)-
+         einsum('abcdijkl->dcbaijlk',t)+einsum('abcdijkl->dcbajilk',t)+
+         einsum('abcdijkl->dcbaklij',t)+einsum('abcdijkl->dcbajlki',t)+
+         einsum('abcdijkl->dcbakjli',t)+einsum('abcdijkl->dcbalikj',t)+
+         einsum('abcdijkl->dcbaljik',t)+einsum('abcdijkl->cabdijkl',t)-
+         einsum('abcdijkl->cabdjikl',t)-einsum('abcdijkl->cabdkjil',t)-
+         einsum('abcdijkl->cabdljki',t)-einsum('abcdijkl->cabdilkj',t)-
+         einsum('abcdijkl->cabdijlk',t)+einsum('abcdijkl->cabdjilk',t)+
+         einsum('abcdijkl->cabdklij',t)+einsum('abcdijkl->cabdjlki',t)+
+         einsum('abcdijkl->cabdkjli',t)+einsum('abcdijkl->cabdlikj',t)+
+         einsum('abcdijkl->cabdljik',t)+einsum('abcdijkl->dacbijkl',t)-
+         einsum('abcdijkl->dacbjikl',t)-einsum('abcdijkl->dacbkjil',t)-
+         einsum('abcdijkl->dacbljki',t)-einsum('abcdijkl->dacbilkj',t)-
+         einsum('abcdijkl->dacbijlk',t)+einsum('abcdijkl->dacbjilk',t)+
+         einsum('abcdijkl->dacbklij',t)+einsum('abcdijkl->dacbjlki',t)+
+         einsum('abcdijkl->dacbkjli',t)+einsum('abcdijkl->dacblikj',t)+
+         einsum('abcdijkl->dacbljik',t)+einsum('abcdijkl->bcadijkl',t)-
+         einsum('abcdijkl->bcadjikl',t)-einsum('abcdijkl->bcadkjil',t)-
+         einsum('abcdijkl->bcadljki',t)-einsum('abcdijkl->bcadilkj',t)-
+         einsum('abcdijkl->bcadijlk',t)+einsum('abcdijkl->bcadjilk',t)+
+         einsum('abcdijkl->bcadklij',t)+einsum('abcdijkl->bcadjlki',t)+
+         einsum('abcdijkl->bcadkjli',t)+einsum('abcdijkl->bcadlikj',t)+
+         einsum('abcdijkl->bcadljik',t)+einsum('abcdijkl->bdcaijkl',t)-
+         einsum('abcdijkl->bdcajikl',t)-einsum('abcdijkl->bdcakjil',t)-
+         einsum('abcdijkl->bdcaljki',t)-einsum('abcdijkl->bdcailkj',t)-
+         einsum('abcdijkl->bdcaijlk',t)+einsum('abcdijkl->bdcajilk',t)+
+         einsum('abcdijkl->bdcaklij',t)+einsum('abcdijkl->bdcajlki',t)+
+         einsum('abcdijkl->bdcakjli',t)+einsum('abcdijkl->bdcalikj',t)+
+         einsum('abcdijkl->bdcaljik',t))
+
+    return T
+

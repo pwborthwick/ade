@@ -1,0 +1,147 @@
+'''
+...CCSD amplitudes and CI eigens recovered for H_{2}O
+...data recovered for H_{2}O in  sto-3g  basis
+
+---        EOM coupled-cluster at  ccsd  level for electron-excitation     ---
+
+Elapsed time is  5.454 s
+ root     energy (au)    quasi-particle weight     r0        multiplicity
+ --------------------------------------------------------------------------
+  0        0.382112            0.964232        0.000000          3 
+  1        0.440682            0.947500        0.000000          1 
+  2        0.480472            0.982888       -0.000000          3 
+  3        0.498623            0.962808        0.000000          3 
+  4        0.535989            0.951526        0.000000          1 
+  5        0.568930            0.990016       -0.000000          3 
+  6        0.577851            0.948732       -0.031786          1 
+  7        0.675566            0.978884       -0.000000          3 
+
+verification is  True
+
+'''
+global eom_ccsd_ee, eom_ccsd_r0
+
+def eom_ccsd_ee(fs, gs, o, v, ts=None, td=None, tt=None, tq=None, 
+                              rs=None, rd=None, rt=None, rq=None):
+
+    '''
+    ADE generated level [1h-1p, 2h-2p] on 24 Jul 2026
+    for eom method ccsd
+    '''
+
+    from numpy import einsum, zeros_like
+
+    R = [None, None]
+
+    # 1h-1p Hamiltonian block
+
+    R[0] = zeros_like(rs)
+    t   = einsum('ac,ci->ai', fs[v,v], rs, optimize = 'optimal')
+    t  += -einsum('kc,ak,ci->ai', fs[o,v], ts, rs, optimize = 'optimal')
+    t  += einsum('kacd,ck,di->ai', gs[o,v,v,v], ts, rs, optimize = 'optimal')
+    t  += -0.5 * einsum('lkcd,ackl,di->ai', gs[o,o,v,v], td, rs, optimize = 'optimal')
+    t  += -einsum('klcd,ck,al,di->ai', gs[o,o,v,v], ts, ts, rs, optimize = 'optimal')
+    t  += -einsum('ki,ak->ai', fs[o,o], rs, optimize = 'optimal')
+    t  += -einsum('kc,ci,ak->ai', fs[o,v], ts, rs, optimize = 'optimal')
+    t  += -einsum('klci,ck,al->ai', gs[o,o,v,o], ts, rs, optimize = 'optimal')
+    t  += -0.5 * einsum('klcd,cdil,ak->ai', gs[o,o,v,v], td, rs, optimize = 'optimal')
+    t  += -einsum('lkcd,ci,dk,al->ai', gs[o,o,v,v], ts, ts, rs, optimize = 'optimal')
+    t  += einsum('akic,ck->ai', gs[v,o,o,v], rs, optimize = 'optimal')
+    t  += einsum('akcd,ci,dk->ai', gs[v,o,v,v], ts, rs, optimize = 'optimal')
+    t  += -einsum('klic,ak,cl->ai', gs[o,o,o,v], ts, rs, optimize = 'optimal')
+    t  += einsum('klcd,acik,dl->ai', gs[o,o,v,v], td, rs, optimize = 'optimal')
+    t  += -einsum('klcd,ci,ak,dl->ai', gs[o,o,v,v], ts, ts, rs, optimize = 'optimal')
+    t  += einsum('kc,acik->ai', fs[o,v], rd, optimize = 'optimal')
+    t  += einsum('klcd,ck,dali->ai', gs[o,o,v,v], ts, rd, optimize = 'optimal')
+    t  += 0.5 * einsum('kacd,cdki->ai', gs[o,v,v,v], rd, optimize = 'optimal')
+    t  += -0.5 * einsum('lkcd,ak,cdli->ai', gs[o,o,v,v], ts, rd, optimize = 'optimal')
+    t  += -0.5 * einsum('klci,cakl->ai', gs[o,o,v,o], rd, optimize = 'optimal')
+    t  += -0.5 * einsum('lkcd,ci,dakl->ai', gs[o,o,v,v], ts, rd, optimize = 'optimal')
+    R[0] += t
+
+
+    # 2h-2p Hamiltonian block
+
+    R[1] = zeros_like(rd)
+    t   = 0.5 * einsum('klij,abkl->abij', gs[o,o,o,o], rd, optimize = 'optimal')
+    t  += 0.25 * einsum('klcd,cdij,abkl->abij', gs[o,o,v,v], td, rd, optimize = 'optimal')
+    t  += 0.5 * einsum('abcd,cdij->abij', gs[v,v,v,v], rd, optimize = 'optimal')
+    t  += 0.25 * einsum('klcd,abkl,cdij->abij', gs[o,o,v,v], td, rd, optimize = 'optimal')
+    R[1] += t
+
+    t   = einsum('bc,acij->abij', fs[v,v], rd, optimize = 'optimal')
+    t  += -einsum('kc,ak,cbij->abij', fs[o,v], ts, rd, optimize = 'optimal')
+    t  += einsum('kacd,ck,dbij->abij', gs[o,v,v,v], ts, rd, optimize = 'optimal')
+    t  += -0.5 * einsum('lkcd,ackl,dbij->abij', gs[o,o,v,v], td, rd, optimize = 'optimal')
+    t  += -einsum('klcd,ck,al,dbij->abij', gs[o,o,v,v], ts, ts, rd, optimize = 'optimal')
+    t  += -0.5 * einsum('kbcd,ak,cdij->abij', gs[o,v,v,v], ts, rd, optimize = 'optimal')
+    t  += 0.25 * einsum('klcd,ak,bl,cdij->abij', gs[o,o,v,v], ts, ts, rd, optimize = 'optimal')
+    t  += -einsum('kbij,ak->abij', gs[o,v,o,o], rs, optimize = 'optimal')
+    t  += -einsum('kc,acij,bk->abij', fs[o,v], td, rs, optimize = 'optimal')
+    t  += einsum('klij,ak,bl->abij', gs[o,o,o,o], ts, rs, optimize = 'optimal')
+    t  += -0.5 * einsum('lkcd,acij,dbkl->abij', gs[o,o,v,v], td, rd, optimize = 'optimal')
+    t  += einsum('bkcd,acij,dk->abij', gs[v,o,v,v], td, rs, optimize = 'optimal')
+    t  += -einsum('klcd,ak,cbij,dl->abij', gs[o,o,v,v], ts, td, rs, optimize = 'optimal')
+    t  += -0.5 * einsum('akcd,cdij,bk->abij', gs[v,o,v,v], td, rs, optimize = 'optimal')
+    t  += 0.5 * einsum('klcd,ak,cdij,bl->abij', gs[o,o,v,v], ts, td, rs, optimize = 'optimal')
+    t  += -einsum('klcd,ck,adij,bl->abij', gs[o,o,v,v], ts, td, rs, optimize = 'optimal')
+    R[1] += (t-einsum('abij->baij',t))
+
+    t   = -einsum('kj,abik->abij', fs[o,o], rd, optimize = 'optimal')
+    t  += -einsum('kc,ci,abkj->abij', fs[o,v], ts, rd, optimize = 'optimal')
+    t  += -einsum('klci,ck,ablj->abij', gs[o,o,v,o], ts, rd, optimize = 'optimal')
+    t  += -0.5 * einsum('klcd,cdil,abkj->abij', gs[o,o,v,v], td, rd, optimize = 'optimal')
+    t  += -einsum('lkcd,ci,dk,ablj->abij', gs[o,o,v,v], ts, ts, rd, optimize = 'optimal')
+    t  += 0.5 * einsum('klcj,ci,abkl->abij', gs[o,o,v,o], ts, rd, optimize = 'optimal')
+    t  += 0.25 * einsum('klcd,ci,dj,abkl->abij', gs[o,o,v,v], ts, ts, rd, optimize = 'optimal')
+    t  += einsum('abcj,ci->abij', gs[v,v,v,o], rs, optimize = 'optimal')
+    t  += -einsum('kc,abik,cj->abij', fs[o,v], td, rs, optimize = 'optimal')
+    t  += einsum('abcd,ci,dj->abij', gs[v,v,v,v], ts, rs, optimize = 'optimal')
+    t  += -0.5 * einsum('lkcd,abik,cdlj->abij', gs[o,o,v,v], td, rd, optimize = 'optimal')
+    t  += -einsum('kljc,abik,cl->abij', gs[o,o,o,v], td, rs, optimize = 'optimal')
+    t  += -einsum('klcd,ci,abkj,dl->abij', gs[o,o,v,v], ts, td, rs, optimize = 'optimal')
+    t  += 0.5 * einsum('klic,abkl,cj->abij', gs[o,o,o,v], td, rs, optimize = 'optimal')
+    t  += 0.5 * einsum('klcd,ci,abkl,dj->abij', gs[o,o,v,v], ts, td, rs, optimize = 'optimal')
+    t  += -einsum('klcd,ck,abil,dj->abij', gs[o,o,v,v], ts, td, rs, optimize = 'optimal')
+    R[1] += (t-einsum('abij->abji',t))
+
+    t   = einsum('akic,cbkj->abij', gs[v,o,o,v], rd, optimize = 'optimal')
+    t  += einsum('akcd,ci,dbkj->abij', gs[v,o,v,v], ts, rd, optimize = 'optimal')
+    t  += -einsum('klic,ak,cblj->abij', gs[o,o,o,v], ts, rd, optimize = 'optimal')
+    t  += einsum('klcd,acik,dblj->abij', gs[o,o,v,v], td, rd, optimize = 'optimal')
+    t  += -einsum('klcd,ci,ak,dblj->abij', gs[o,o,v,v], ts, ts, rd, optimize = 'optimal')
+    t  += -einsum('kbic,ak,cj->abij', gs[o,v,o,v], ts, rs, optimize = 'optimal')
+    t  += einsum('kbcd,acik,dj->abij', gs[o,v,v,v], td, rs, optimize = 'optimal')
+    t  += -einsum('kbcd,ci,ak,dj->abij', gs[o,v,v,v], ts, ts, rs, optimize = 'optimal')
+    t  += -einsum('lkcd,ak,cbil,dj->abij', gs[o,o,v,v], ts, td, rs, optimize = 'optimal')
+    t  += 0.5 * einsum('klcd,ci,dj,ak,bl->abij', gs[o,o,v,v], ts, ts, ts, rs, optimize = 'optimal')
+    t  += -einsum('bkjc,ci,ak->abij', gs[v,o,o,v], ts, rs, optimize = 'optimal')
+    t  += -einsum('klcj,acik,bl->abij', gs[o,o,v,o], td, rs, optimize = 'optimal')
+    t  += einsum('klcj,ci,ak,bl->abij', gs[o,o,v,o], ts, ts, rs, optimize = 'optimal')
+    t  += -einsum('lkcd,ci,adkj,bl->abij', gs[o,o,v,v], ts, td, rs, optimize = 'optimal')
+    t  += 0.5 * einsum('klcd,ci,ak,bl,dj->abij', gs[o,o,v,v], ts, ts, ts, rs, optimize = 'optimal')
+    t  += -0.5 * einsum('akcd,ci,dj,bk->abij', gs[v,o,v,v], ts, ts, rs, optimize = 'optimal')
+    t  += 0.5 * einsum('klic,ak,bl,cj->abij', gs[o,o,o,v], ts, ts, rs, optimize = 'optimal')
+    R[1] += (t-einsum('abij->abji',t)-einsum('abij->baij',t)+einsum('abij->baji',t))
+
+
+    return R
+
+def eom_ccsd_r0(fs, gs, o, v, ts=None, td=None, rs=None, rd=None):
+
+    '''
+    ADE generated level [E] on 24 Jul 2026
+    for eom method ccsd
+    '''
+
+    from numpy import einsum
+
+    #-0.25  <k,l||c,d> rd(d,c,k,l)
+    E  = -0.25 * einsum('klcd,dckl->', gs[o,o,v,v], rd, optimize = 'optimal')
+    #f(k,c) rs(c,k)
+    E += einsum('kc,ck->', fs[o,v], rs, optimize = 'optimal')
+    #<k,l||c,d> ts(c,k) rs(d,l)
+    E += einsum('klcd,ck,dl->', gs[o,o,v,v], ts, rs, optimize = 'optimal')
+
+    return E
+
