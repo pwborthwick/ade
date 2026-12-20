@@ -1,0 +1,267 @@
+global eom_ccsdt(4h-2p)_dip
+
+def eom_ccsdt(4h-2p)_dip(fs, gs, o, v, ts=None, td=None, tt=None, tq=None, 
+                              rs=None, rd=None, rt=None, rq=None):
+
+    '''
+    ADE generated level [2h, 3h-1p, 4h-2p] on 20 Dec 2026
+    for eom method ccsdt(4h-2p)
+    '''
+
+    from numpy import einsum, zeros_like
+
+    R = [None, None, None]
+
+    # 2h Hamiltonian block
+
+    R[0] = zeros_like(rs)
+    t   = 0.5 *einsum('klij,kl->ij', gs[o,o,o,o], rd)
+    t  += 0.25 *einsum('klcd,cdij,kl->ij', gs[o,o,v,v], td, rd)
+    t  += einsum('kc,cijk->ij', fs[o,v], rt)
+    t  += einsum('klcd,ck,dlij->ij', gs[o,o,v,v], ts, rt)
+    t  += -0.25 *einsum('klcd,dcijkl->ij', gs[o,o,v,v], rq)
+    R[0] += t
+
+    t   = -einsum('kj,ik->ij', fs[o,o], rd)
+    t  += -einsum('kc,ci,kj->ij', fs[o,v], ts, rd)
+    t  += -einsum('klci,ck,lj->ij', gs[o,o,v,o], ts, rd)
+    t  += -0.5 *einsum('klcd,cdil,kj->ij', gs[o,o,v,v], td, rd)
+    t  += -einsum('lkcd,ci,dk,lj->ij', gs[o,o,v,v], ts, ts, rd)
+    t  += 0.5 *einsum('klcj,ci,kl->ij', gs[o,o,v,o], ts, rd)
+    t  += 0.25 *einsum('klcd,ci,dj,kl->ij', gs[o,o,v,v], ts, ts, rd)
+    t  += -0.5 *einsum('klci,cklj->ij', gs[o,o,v,o], rt)
+    t  += -0.5 *einsum('lkcd,ci,dklj->ij', gs[o,o,v,v], ts, rt)
+    R[0] += (t-einsum('ij->ji',t))
+
+
+    # 3h-1p Hamiltonian block
+
+    R[1] = zeros_like(rd)
+    t   = einsum('ad,dijk->aijk', fs[v,v], rt)
+    t  += -einsum('ld,al,dijk->aijk', fs[o,v], ts, rt)
+    t  += einsum('lade,dl,eijk->aijk', gs[o,v,v,v], ts, rt)
+    t  += -0.5 *einsum('mlde,adlm,eijk->aijk', gs[o,o,v,v], td, rt)
+    t  += 0.25 *einsum('lmde,adeijk,lm->aijk', gs[o,o,v,v], tt, rd)
+    t  += -einsum('lmde,dl,am,eijk->aijk', gs[o,o,v,v], ts, ts, rt)
+    t  += einsum('ld,adijkl->aijk', fs[o,v], rq)
+    t  += 0.5 *einsum('lade,delijk->aijk', gs[o,v,v,v], rq)
+    t  += -0.5 *einsum('mlde,al,demijk->aijk', gs[o,o,v,v], ts, rq)
+    t  += einsum('lmde,dl,eamijk->aijk', gs[o,o,v,v], ts, rq)
+    R[1] += t
+
+    t   = -einsum('lajk,il->aijk', gs[o,v,o,o], rd)
+    t  += einsum('alid,dljk->aijk', gs[v,o,o,v], rt)
+    t  += -einsum('ld,di,aljk->aijk', fs[o,v], ts, rt)
+    t  += -einsum('lmid,al,dmjk->aijk', gs[o,o,o,v], ts, rt)
+    t  += -einsum('lmdi,dl,amjk->aijk', gs[o,o,v,o], ts, rt)
+    t  += einsum('alde,di,eljk->aijk', gs[v,o,v,v], ts, rt)
+    t  += einsum('lmde,adil,emjk->aijk', gs[o,o,v,v], td, rt)
+    t  += -0.5 *einsum('lmde,deim,aljk->aijk', gs[o,o,v,v], td, rt)
+    t  += -einsum('lmde,di,al,emjk->aijk', gs[o,o,v,v], ts, ts, rt)
+    t  += -einsum('mlde,di,el,amjk->aijk', gs[o,o,v,v], ts, ts, rt)
+    t  += 0.5 *einsum('lmde,di,eajk,lm->aijk', gs[o,o,v,v], ts, td, rd)
+    t  += -0.5 *einsum('lmdi,dalmjk->aijk', gs[o,o,v,o], rq)
+    t  += -0.5 *einsum('mlde,di,ealmjk->aijk', gs[o,o,v,v], ts, rq)
+    R[1] += (t-einsum('aijk->ajik',t)-einsum('aijk->akji',t))
+
+    t   = -einsum('lk,aijl->aijk', fs[o,o], rt)
+    t  += 0.5 *einsum('lmij,almk->aijk', gs[o,o,o,o], rt)
+    t  += einsum('lmij,al,mk->aijk', gs[o,o,o,o], ts, rd)
+    t  += -einsum('ld,adij,lk->aijk', fs[o,v], td, rd)
+    t  += 0.5 *einsum('lmdk,adij,lm->aijk', gs[o,o,v,o], td, rd)
+    t  += -0.5 *einsum('alde,deij,lk->aijk', gs[v,o,v,v], td, rd)
+    t  += -0.5 *einsum('mlde,adij,elmk->aijk', gs[o,o,v,v], td, rt)
+    t  += 0.25 *einsum('lmde,deij,almk->aijk', gs[o,o,v,v], td, rt)
+    t  += -0.5 *einsum('lmde,adeijm,lk->aijk', gs[o,o,v,v], tt, rd)
+    t  += 0.5 *einsum('lmde,al,deij,mk->aijk', gs[o,o,v,v], ts, td, rd)
+    t  += -einsum('lmde,dl,aeij,mk->aijk', gs[o,o,v,v], ts, td, rd)
+    R[1] += (t-einsum('aijk->akji',t)-einsum('aijk->aikj',t))
+
+    t   = einsum('aljd,di,lk->aijk', gs[v,o,o,v], ts, rd)
+    t  += 0.5 *einsum('lmdj,di,almk->aijk', gs[o,o,v,o], ts, rt)
+    t  += -einsum('lmdj,adil,mk->aijk', gs[o,o,v,o], td, rd)
+    t  += einsum('lmdj,di,al,mk->aijk', gs[o,o,v,o], ts, ts, rd)
+    t  += -0.5 *einsum('alde,di,ej,lk->aijk', gs[v,o,v,v], ts, ts, rd)
+    t  += 0.25 *einsum('lmde,di,ej,almk->aijk', gs[o,o,v,v], ts, ts, rt)
+    t  += -einsum('mlde,di,aelj,mk->aijk', gs[o,o,v,v], ts, td, rd)
+    R[1] += (t-einsum('aijk->ajik',t)-einsum('aijk->aikj',t)-
+         einsum('aijk->akji',t)+einsum('aijk->ajki',t)+einsum('aijk->akij',t))
+
+
+    # 4h-2p Hamiltonian block
+
+    R[2] = zeros_like(rt)
+    t   = 0.5 *einsum('abef,efijkl->abijkl', gs[v,v,v,v], rq)
+    t  += 0.25 *einsum('mnef,abmn,efijkl->abijkl', gs[o,o,v,v], td, rq)
+    R[2] += t
+
+    t   = -einsum('mbkl,aijm->abijkl', gs[o,v,o,o], rt)
+    t  += einsum('mnij,am,bnkl->abijkl', gs[o,o,o,o], ts, rt)
+    t  += -einsum('me,aeij,bmkl->abijkl', fs[o,v], td, rt)
+    t  += einsum('bmef,aeij,fmkl->abijkl', gs[v,o,v,v], td, rt)
+    t  += -0.5 *einsum('amef,efij,bmkl->abijkl', gs[v,o,v,v], td, rt)
+    t  += -0.5 *einsum('nmef,aeij,fbmnkl->abijkl', gs[o,o,v,v], td, rq)
+    t  += -0.5 *einsum('mnef,aefijn,bmkl->abijkl', gs[o,o,v,v], tt, rt)
+    t  += -einsum('mnef,am,ebij,fnkl->abijkl', gs[o,o,v,v], ts, td, rt)
+    t  += 0.5 *einsum('mnef,am,efij,bnkl->abijkl', gs[o,o,v,v], ts, td, rt)
+    t  += -einsum('mnef,em,afij,bnkl->abijkl', gs[o,o,v,v], ts, td, rt)
+    t  += 0.25 *einsum('mnef,aeij,fbkl,mn->abijkl', gs[o,o,v,v], td, td, rd)
+    R[2] += (t-einsum('abijkl->abkjil',t)-einsum('abijkl->abljki',t)-
+         einsum('abijkl->abikjl',t)-einsum('abijkl->abilkj',t)+
+         einsum('abijkl->abklij',t)-einsum('abijkl->baijkl',t)+einsum('abijkl->bakjil',t)+
+         einsum('abijkl->baljki',t)+einsum('abijkl->baikjl',t)+einsum('abijkl->bailkj',t)-
+         einsum('abijkl->baklij',t))
+
+    t   = einsum('abel,eijk->abijkl', gs[v,v,v,o], rt)
+    t  += -einsum('ml,abijkm->abijkl', fs[o,o], rq)
+    t  += -einsum('me,abeijk,ml->abijkl', fs[o,v], tt, rd)
+    t  += 0.5 *einsum('mnel,abeijk,mn->abijkl', gs[o,o,v,o], tt, rd)
+    t  += -0.5 *einsum('nmef,abeijk,fmnl->abijkl', gs[o,o,v,v], tt, rt)
+    t  += -einsum('mnef,em,abfijk,nl->abijkl', gs[o,o,v,v], ts, tt, rd)
+    R[2] += (t-einsum('abijkl->abljki',t)-einsum('abijkl->abilkj',t)-
+         einsum('abijkl->abijlk',t))
+
+    t   = einsum('be,aeijkl->abijkl', fs[v,v], rq)
+    t  += -einsum('me,am,ebijkl->abijkl', fs[o,v], ts, rq)
+    t  += -0.5 *einsum('mbef,am,efijkl->abijkl', gs[o,v,v,v], ts, rq)
+    t  += einsum('maef,em,fbijkl->abijkl', gs[o,v,v,v], ts, rq)
+    t  += -0.5 *einsum('nmef,aemn,fbijkl->abijkl', gs[o,o,v,v], td, rq)
+    t  += 0.25 *einsum('mnef,am,bn,efijkl->abijkl', gs[o,o,v,v], ts, ts, rq)
+    t  += -einsum('mnef,em,an,fbijkl->abijkl', gs[o,o,v,v], ts, ts, rq)
+    R[2] += (t-einsum('abijkl->baijkl',t))
+
+    t   = 0.5 *einsum('mnij,abmnkl->abijkl', gs[o,o,o,o], rq)
+    t  += 0.25 *einsum('mnef,efij,abmnkl->abijkl', gs[o,o,v,v], td, rq)
+    t  += einsum('mnef,abeijm,fnkl->abijkl', gs[o,o,v,v], tt, rt)
+    R[2] += (t-einsum('abijkl->abkjil',t)-einsum('abijkl->abljki',t)-
+         einsum('abijkl->abikjl',t)-einsum('abijkl->abilkj',t)+
+         einsum('abijkl->abklij',t))
+
+    t   = einsum('amie,ebmjkl->abijkl', gs[v,o,o,v], rq)
+    t  += -einsum('mbie,am,ejkl->abijkl', gs[o,v,o,v], ts, rt)
+    t  += -einsum('mnie,am,ebnjkl->abijkl', gs[o,o,o,v], ts, rq)
+    t  += einsum('amef,ei,fbmjkl->abijkl', gs[v,o,v,v], ts, rq)
+    t  += einsum('mbef,aeim,fjkl->abijkl', gs[o,v,v,v], td, rt)
+    t  += einsum('mnef,aeim,fbnjkl->abijkl', gs[o,o,v,v], td, rq)
+    t  += 0.5 *einsum('mnie,am,bn,ejkl->abijkl', gs[o,o,o,v], ts, ts, rt)
+    t  += -einsum('mbef,ei,am,fjkl->abijkl', gs[o,v,v,v], ts, ts, rt)
+    t  += -einsum('mnef,ei,am,fbnjkl->abijkl', gs[o,o,v,v], ts, ts, rq)
+    t  += -einsum('nmef,am,ebin,fjkl->abijkl', gs[o,o,v,v], ts, td, rt)
+    R[2] += (t-einsum('abijkl->abjikl',t)-einsum('abijkl->abkjil',t)-
+         einsum('abijkl->abljki',t)-einsum('abijkl->baijkl',t)+einsum('abijkl->bajikl',t)+
+         einsum('abijkl->bakjil',t)+einsum('abijkl->baljki',t))
+
+    t   = -einsum('bmje,ei,amkl->abijkl', gs[v,o,o,v], ts, rt)
+    t  += -einsum('mnej,aeim,bnkl->abijkl', gs[o,o,v,o], td, rt)
+    t  += einsum('mnej,ei,am,bnkl->abijkl', gs[o,o,v,o], ts, ts, rt)
+    t  += -0.5 *einsum('amef,ei,fj,bmkl->abijkl', gs[v,o,v,v], ts, ts, rt)
+    t  += -einsum('nmef,ei,afmj,bnkl->abijkl', gs[o,o,v,v], ts, td, rt)
+    R[2] += (t-einsum('abijkl->abkjil',t)-einsum('abijkl->abljki',t)-
+         einsum('abijkl->abjikl',t)-einsum('abijkl->abikjl',t)-
+         einsum('abijkl->abilkj',t)+einsum('abijkl->abklij',t)+
+         einsum('abijkl->ablkji',t)+einsum('abijkl->abkijl',t)+
+         einsum('abijkl->ablikj',t)+einsum('abijkl->abjkil',t)+
+         einsum('abijkl->abjlki',t)-einsum('abijkl->baijkl',t)+einsum('abijkl->bakjil',t)+
+         einsum('abijkl->baljki',t)+einsum('abijkl->bajikl',t)+einsum('abijkl->baikjl',t)+
+         einsum('abijkl->bailkj',t)-einsum('abijkl->baklij',t)-einsum('abijkl->balkji',t)-
+         einsum('abijkl->bakijl',t)-einsum('abijkl->balikj',t)-einsum('abijkl->bajkil',t)-
+         einsum('abijkl->bajlki',t))
+
+    t   = einsum('abef,ei,fjkl->abijkl', gs[v,v,v,v], ts, rt)
+    t  += -einsum('me,ei,abmjkl->abijkl', fs[o,v], ts, rq)
+    t  += -einsum('mnei,em,abnjkl->abijkl', gs[o,o,v,o], ts, rq)
+    t  += -einsum('me,abim,ejkl->abijkl', fs[o,v], td, rt)
+    t  += 0.5 *einsum('mnie,abmn,ejkl->abijkl', gs[o,o,o,v], td, rt)
+    t  += -0.5 *einsum('nmef,abim,efnjkl->abijkl', gs[o,o,v,v], td, rq)
+    t  += -0.5 *einsum('mnef,efin,abmjkl->abijkl', gs[o,o,v,v], td, rq)
+    t  += -0.5 *einsum('nmef,abeimn,fjkl->abijkl', gs[o,o,v,v], tt, rt)
+    t  += -einsum('nmef,ei,fm,abnjkl->abijkl', gs[o,o,v,v], ts, ts, rq)
+    t  += 0.5 *einsum('mnef,ei,abmn,fjkl->abijkl', gs[o,o,v,v], ts, td, rt)
+    t  += -einsum('mnef,em,abin,fjkl->abijkl', gs[o,o,v,v], ts, td, rt)
+    t  += 0.5 *einsum('mnef,ei,fabjkl,mn->abijkl', gs[o,o,v,v], ts, tt, rd)
+    R[2] += (t-einsum('abijkl->abjikl',t)-einsum('abijkl->abkjil',t)-
+         einsum('abijkl->abljki',t))
+
+    t   = 0.5 *einsum('mnej,ei,abmnkl->abijkl', gs[o,o,v,o], ts, rq)
+    t  += -einsum('mnje,abim,enkl->abijkl', gs[o,o,o,v], td, rt)
+    t  += 0.25 *einsum('mnef,ei,fj,abmnkl->abijkl', gs[o,o,v,v], ts, ts, rq)
+    t  += -einsum('mnef,ei,abmj,fnkl->abijkl', gs[o,o,v,v], ts, td, rt)
+    R[2] += (t-einsum('abijkl->abkjil',t)-einsum('abijkl->abljki',t)-
+         einsum('abijkl->abjikl',t)-einsum('abijkl->abikjl',t)-
+         einsum('abijkl->abilkj',t)+einsum('abijkl->abklij',t)+
+         einsum('abijkl->ablkji',t)+einsum('abijkl->abkijl',t)+
+         einsum('abijkl->ablikj',t)+einsum('abijkl->abjkil',t)+
+         einsum('abijkl->abjlki',t))
+
+    t   = einsum('mnjk,abim,nl->abijkl', gs[o,o,o,o], td, rd)
+    t  += -einsum('nmef,ei,abfmjk,nl->abijkl', gs[o,o,v,v], ts, tt, rd)
+    R[2] += (t-einsum('abijkl->abjikl',t)-einsum('abijkl->abkjil',t)-
+         einsum('abijkl->abljki',t)-einsum('abijkl->abilkj',t)-
+         einsum('abijkl->abijlk',t)+einsum('abijkl->abjilk',t)+
+         einsum('abijkl->abklij',t)+einsum('abijkl->abjlki',t)+
+         einsum('abijkl->abkjli',t)+einsum('abijkl->ablikj',t)+
+         einsum('abijkl->abljik',t))
+
+    t   = einsum('bmke,aeij,ml->abijkl', gs[v,o,o,v], td, rd)
+    t  += 0.5 *einsum('mnek,aeij,bmnl->abijkl', gs[o,o,v,o], td, rt)
+    t  += einsum('mnek,am,ebij,nl->abijkl', gs[o,o,v,o], ts, td, rd)
+    t  += -einsum('nmef,aeij,bfmk,nl->abijkl', gs[o,o,v,v], td, td, rd)
+    R[2] += (t-einsum('abijkl->abkjil',t)-einsum('abijkl->abikjl',t)-
+         einsum('abijkl->abijlk',t)-einsum('abijkl->abljki',t)-
+         einsum('abijkl->abilkj',t)+einsum('abijkl->abklij',t)+
+         einsum('abijkl->ablkji',t)+einsum('abijkl->abljik',t)+
+         einsum('abijkl->abiljk',t)+einsum('abijkl->abkjli',t)+
+         einsum('abijkl->abiklj',t)-einsum('abijkl->baijkl',t)+einsum('abijkl->bakjil',t)+
+         einsum('abijkl->baikjl',t)+einsum('abijkl->baijlk',t)+einsum('abijkl->baljki',t)+
+         einsum('abijkl->bailkj',t)-einsum('abijkl->baklij',t)-einsum('abijkl->balkji',t)-
+         einsum('abijkl->baljik',t)-einsum('abijkl->bailjk',t)-einsum('abijkl->bakjli',t)-
+         einsum('abijkl->baiklj',t))
+
+    t   = -einsum('mnek,abeijm,nl->abijkl', gs[o,o,v,o], tt, rd)
+    t  += 0.5 *einsum('mnef,efij,abkm,nl->abijkl', gs[o,o,v,v], td, td, rd)
+    R[2] += (t-einsum('abijkl->abkjil',t)-einsum('abijkl->abikjl',t)-
+         einsum('abijkl->abijlk',t)-einsum('abijkl->abljki',t)-
+         einsum('abijkl->abilkj',t)+einsum('abijkl->abklij',t)+
+         einsum('abijkl->ablkji',t)+einsum('abijkl->abljik',t)+
+         einsum('abijkl->abiljk',t)+einsum('abijkl->abkjli',t)+
+         einsum('abijkl->abiklj',t))
+
+    t   = -0.5 *einsum('bmef,aefijk,ml->abijkl', gs[v,o,v,v], tt, rd)
+    t  += 0.25 *einsum('mnef,aefijk,bmnl->abijkl', gs[o,o,v,v], tt, rt)
+    t  += 0.5 *einsum('mnef,am,ebfijk,nl->abijkl', gs[o,o,v,v], ts, tt, rd)
+    R[2] += (t-einsum('abijkl->abljki',t)-einsum('abijkl->abilkj',t)-
+         einsum('abijkl->abijlk',t)-einsum('abijkl->baijkl',t)+einsum('abijkl->baljki',t)+
+         einsum('abijkl->bailkj',t)+einsum('abijkl->baijlk',t))
+
+    t   = einsum('mnek,ei,abmj,nl->abijkl', gs[o,o,v,o], ts, td, rd)
+    t  += 0.5 *einsum('mnef,ei,fj,abkm,nl->abijkl', gs[o,o,v,v], ts, ts, td, rd)
+    R[2] += (t-einsum('abijkl->abjikl',t)-einsum('abijkl->abikjl',t)-
+         einsum('abijkl->abijlk',t)-einsum('abijkl->abkjil',t)-
+         einsum('abijkl->abljki',t)-einsum('abijkl->abilkj',t)+
+         einsum('abijkl->abjilk',t)+einsum('abijkl->abkijl',t)+
+         einsum('abijkl->abiklj',t)+einsum('abijkl->abjkil',t)+
+         einsum('abijkl->abiljk',t)+einsum('abijkl->abkjli',t)+
+         einsum('abijkl->abljik',t)+einsum('abijkl->abjlki',t)+
+         einsum('abijkl->abklij',t)+einsum('abijkl->ablkji',t)+
+         einsum('abijkl->ablikj',t)-einsum('abijkl->abjkli',t)-
+         einsum('abijkl->abjlik',t)-einsum('abijkl->abkilj',t)-
+         einsum('abijkl->abklji',t)-einsum('abijkl->ablijk',t)-
+         einsum('abijkl->ablkij',t))
+
+    t   = -einsum('amef,ei,bfjk,ml->abijkl', gs[v,o,v,v], ts, td, rd)
+    t  += 0.5 *einsum('mnef,ei,fajk,bmnl->abijkl', gs[o,o,v,v], ts, td, rt)
+    t  += einsum('mnef,ei,am,bfjk,nl->abijkl', gs[o,o,v,v], ts, ts, td, rd)
+    R[2] += (t-einsum('abijkl->abjikl',t)-einsum('abijkl->abkjil',t)-
+         einsum('abijkl->abljki',t)-einsum('abijkl->abilkj',t)-
+         einsum('abijkl->abijlk',t)+einsum('abijkl->abjilk',t)+
+         einsum('abijkl->abklij',t)+einsum('abijkl->abjlki',t)+
+         einsum('abijkl->abkjli',t)+einsum('abijkl->ablikj',t)+
+         einsum('abijkl->abljik',t)-einsum('abijkl->baijkl',t)+einsum('abijkl->bajikl',t)+
+         einsum('abijkl->bakjil',t)+einsum('abijkl->baljki',t)+einsum('abijkl->bailkj',t)+
+         einsum('abijkl->baijlk',t)-einsum('abijkl->bajilk',t)-einsum('abijkl->baklij',t)-
+         einsum('abijkl->bajlki',t)-einsum('abijkl->bakjli',t)-einsum('abijkl->balikj',t)-
+         einsum('abijkl->baljik',t))
+
+
+    return R
+

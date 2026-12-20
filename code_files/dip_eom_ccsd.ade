@@ -1,0 +1,83 @@
+global eom_ccsd_dip
+
+def eom_ccsd_dip(fs, gs, o, v, ts=None, td=None, tt=None, tq=None, 
+                              rs=None, rd=None, rt=None, rq=None):
+
+    '''
+    ADE generated level [2h, 3h-1p] on 20 Dec 2026
+    for eom method ccsd
+    '''
+
+    from numpy import einsum, zeros_like
+
+    R = [None, None]
+
+    # 2h Hamiltonian block
+
+    R[0] = zeros_like(rs)
+    t   = 0.5 *einsum('klij,kl->ij', gs[o,o,o,o], rd)
+    t  += 0.25 *einsum('klcd,cdij,kl->ij', gs[o,o,v,v], td, rd)
+    t  += einsum('kc,cijk->ij', fs[o,v], rt)
+    t  += einsum('klcd,ck,dlij->ij', gs[o,o,v,v], ts, rt)
+    R[0] += t
+
+    t   = -einsum('kj,ik->ij', fs[o,o], rd)
+    t  += -einsum('kc,ci,kj->ij', fs[o,v], ts, rd)
+    t  += -einsum('klci,ck,lj->ij', gs[o,o,v,o], ts, rd)
+    t  += -0.5 *einsum('klcd,cdil,kj->ij', gs[o,o,v,v], td, rd)
+    t  += -einsum('lkcd,ci,dk,lj->ij', gs[o,o,v,v], ts, ts, rd)
+    t  += 0.5 *einsum('klcj,ci,kl->ij', gs[o,o,v,o], ts, rd)
+    t  += 0.25 *einsum('klcd,ci,dj,kl->ij', gs[o,o,v,v], ts, ts, rd)
+    t  += -0.5 *einsum('klci,cklj->ij', gs[o,o,v,o], rt)
+    t  += -0.5 *einsum('lkcd,ci,dklj->ij', gs[o,o,v,v], ts, rt)
+    R[0] += (t-einsum('ij->ji',t))
+
+
+    # 3h-1p Hamiltonian block
+
+    R[1] = zeros_like(rd)
+    t   = einsum('ad,dijk->aijk', fs[v,v], rt)
+    t  += -einsum('ld,al,dijk->aijk', fs[o,v], ts, rt)
+    t  += einsum('lade,dl,eijk->aijk', gs[o,v,v,v], ts, rt)
+    t  += -0.5 *einsum('mlde,adlm,eijk->aijk', gs[o,o,v,v], td, rt)
+    t  += -einsum('lmde,dl,am,eijk->aijk', gs[o,o,v,v], ts, ts, rt)
+    R[1] += t
+
+    t   = -einsum('lajk,il->aijk', gs[o,v,o,o], rd)
+    t  += einsum('alid,dljk->aijk', gs[v,o,o,v], rt)
+    t  += -einsum('ld,di,aljk->aijk', fs[o,v], ts, rt)
+    t  += -einsum('lmid,al,dmjk->aijk', gs[o,o,o,v], ts, rt)
+    t  += -einsum('lmdi,dl,amjk->aijk', gs[o,o,v,o], ts, rt)
+    t  += einsum('alde,di,eljk->aijk', gs[v,o,v,v], ts, rt)
+    t  += einsum('lmde,adil,emjk->aijk', gs[o,o,v,v], td, rt)
+    t  += -0.5 *einsum('lmde,deim,aljk->aijk', gs[o,o,v,v], td, rt)
+    t  += -einsum('lmde,di,al,emjk->aijk', gs[o,o,v,v], ts, ts, rt)
+    t  += -einsum('mlde,di,el,amjk->aijk', gs[o,o,v,v], ts, ts, rt)
+    t  += 0.5 *einsum('lmde,di,eajk,lm->aijk', gs[o,o,v,v], ts, td, rd)
+    R[1] += (t-einsum('aijk->ajik',t)-einsum('aijk->akji',t))
+
+    t   = -einsum('lk,aijl->aijk', fs[o,o], rt)
+    t  += 0.5 *einsum('lmij,almk->aijk', gs[o,o,o,o], rt)
+    t  += einsum('lmij,al,mk->aijk', gs[o,o,o,o], ts, rd)
+    t  += -einsum('ld,adij,lk->aijk', fs[o,v], td, rd)
+    t  += 0.5 *einsum('lmdk,adij,lm->aijk', gs[o,o,v,o], td, rd)
+    t  += -0.5 *einsum('alde,deij,lk->aijk', gs[v,o,v,v], td, rd)
+    t  += -0.5 *einsum('mlde,adij,elmk->aijk', gs[o,o,v,v], td, rt)
+    t  += 0.25 *einsum('lmde,deij,almk->aijk', gs[o,o,v,v], td, rt)
+    t  += 0.5 *einsum('lmde,al,deij,mk->aijk', gs[o,o,v,v], ts, td, rd)
+    t  += -einsum('lmde,dl,aeij,mk->aijk', gs[o,o,v,v], ts, td, rd)
+    R[1] += (t-einsum('aijk->akji',t)-einsum('aijk->aikj',t))
+
+    t   = einsum('aljd,di,lk->aijk', gs[v,o,o,v], ts, rd)
+    t  += 0.5 *einsum('lmdj,di,almk->aijk', gs[o,o,v,o], ts, rt)
+    t  += -einsum('lmdj,adil,mk->aijk', gs[o,o,v,o], td, rd)
+    t  += einsum('lmdj,di,al,mk->aijk', gs[o,o,v,o], ts, ts, rd)
+    t  += -0.5 *einsum('alde,di,ej,lk->aijk', gs[v,o,v,v], ts, ts, rd)
+    t  += 0.25 *einsum('lmde,di,ej,almk->aijk', gs[o,o,v,v], ts, ts, rt)
+    t  += -einsum('mlde,di,aelj,mk->aijk', gs[o,o,v,v], ts, td, rd)
+    R[1] += (t-einsum('aijk->ajik',t)-einsum('aijk->aikj',t)-
+         einsum('aijk->akji',t)+einsum('aijk->ajki',t)+einsum('aijk->akij',t))
+
+
+    return R
+

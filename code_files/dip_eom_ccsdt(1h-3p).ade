@@ -1,0 +1,92 @@
+global eom_ccsdt(1h-3p)_dea
+
+def eom_ccsdt(1h-3p)_dea(fs, gs, o, v, ts=None, td=None, tt=None, tq=None, 
+                              rs=None, rd=None, rt=None, rq=None):
+
+    '''
+    ADE generated level [2p, 1h-3p] on 20 Dec 2026
+    for eom method ccsdt(1h-3p)
+    '''
+
+    from numpy import einsum, zeros_like
+
+    R = [None, None]
+
+    # 2p Hamiltonian block
+
+    R[0] = zeros_like(rs)
+    t   = 0.5 *einsum('abcd,cd->ab', gs[v,v,v,v], rd)
+    t  += 0.25 *einsum('klcd,abkl,cd->ab', gs[o,o,v,v], td, rd)
+    t  += einsum('kc,abck->ab', fs[o,v], rt)
+    t  += einsum('klcd,ck,dabl->ab', gs[o,o,v,v], ts, rt)
+    t  += -0.25 *einsum('klcd,abdckl->ab', gs[o,o,v,v], rq)
+    R[0] += t
+
+    t   = einsum('bc,ac->ab', fs[v,v], rd)
+    t  += -einsum('kc,ak,cb->ab', fs[o,v], ts, rd)
+    t  += einsum('kacd,ck,db->ab', gs[o,v,v,v], ts, rd)
+    t  += -0.5 *einsum('lkcd,ackl,db->ab', gs[o,o,v,v], td, rd)
+    t  += -einsum('klcd,ck,al,db->ab', gs[o,o,v,v], ts, ts, rd)
+    t  += -0.5 *einsum('kbcd,ak,cd->ab', gs[o,v,v,v], ts, rd)
+    t  += 0.25 *einsum('klcd,ak,bl,cd->ab', gs[o,o,v,v], ts, ts, rd)
+    t  += 0.5 *einsum('kacd,cdbk->ab', gs[o,v,v,v], rt)
+    t  += -0.5 *einsum('lkcd,ak,cdbl->ab', gs[o,o,v,v], ts, rt)
+    R[0] += (t-einsum('ab->ba',t))
+
+
+    # 1h-3p Hamiltonian block
+
+    R[1] = zeros_like(rd)
+    t   = -einsum('li,abcl->abci', fs[o,o], rt)
+    t  += -einsum('ld,di,abcl->abci', fs[o,v], ts, rt)
+    t  += -einsum('lmdi,dl,abcm->abci', gs[o,o,v,o], ts, rt)
+    t  += -0.5 *einsum('lmde,deim,abcl->abci', gs[o,o,v,v], td, rt)
+    t  += 0.25 *einsum('lmde,abcilm,de->abci', gs[o,o,v,v], tt, rd)
+    t  += -einsum('mlde,di,el,abcm->abci', gs[o,o,v,v], ts, ts, rt)
+    t  += einsum('ld,abcdil->abci', fs[o,v], rq)
+    t  += -0.5 *einsum('lmdi,dabclm->abci', gs[o,o,v,o], rq)
+    t  += -0.5 *einsum('mlde,di,eabclm->abci', gs[o,o,v,v], ts, rq)
+    t  += einsum('lmde,dl,eabcmi->abci', gs[o,o,v,v], ts, rq)
+    R[1] += t
+
+    t   = einsum('bcdi,ad->abci', gs[v,v,v,o], rd)
+    t  += einsum('alid,dbcl->abci', gs[v,o,o,v], rt)
+    t  += -einsum('ld,al,dbci->abci', fs[o,v], ts, rt)
+    t  += -einsum('lmid,al,dbcm->abci', gs[o,o,o,v], ts, rt)
+    t  += einsum('alde,di,ebcl->abci', gs[v,o,v,v], ts, rt)
+    t  += einsum('lade,dl,ebci->abci', gs[o,v,v,v], ts, rt)
+    t  += einsum('lmde,adil,ebcm->abci', gs[o,o,v,v], td, rt)
+    t  += -0.5 *einsum('mlde,adlm,ebci->abci', gs[o,o,v,v], td, rt)
+    t  += -einsum('lmde,di,al,ebcm->abci', gs[o,o,v,v], ts, ts, rt)
+    t  += -einsum('lmde,dl,am,ebci->abci', gs[o,o,v,v], ts, ts, rt)
+    t  += 0.5 *einsum('lmde,al,bcmi,de->abci', gs[o,o,v,v], ts, td, rd)
+    t  += 0.5 *einsum('lade,debcli->abci', gs[o,v,v,v], rq)
+    t  += -0.5 *einsum('mlde,al,debcmi->abci', gs[o,o,v,v], ts, rq)
+    R[1] += (t-einsum('abci->baci',t)-einsum('abci->cbai',t))
+
+    t   = einsum('cd,abdi->abci', fs[v,v], rt)
+    t  += 0.5 *einsum('abde,deci->abci', gs[v,v,v,v], rt)
+    t  += einsum('abde,di,ec->abci', gs[v,v,v,v], ts, rd)
+    t  += -einsum('ld,abil,dc->abci', fs[o,v], td, rd)
+    t  += 0.5 *einsum('lmid,ablm,dc->abci', gs[o,o,o,v], td, rd)
+    t  += -0.5 *einsum('lcde,abil,de->abci', gs[o,v,v,v], td, rd)
+    t  += -0.5 *einsum('mlde,abil,decm->abci', gs[o,o,v,v], td, rt)
+    t  += 0.25 *einsum('lmde,ablm,deci->abci', gs[o,o,v,v], td, rt)
+    t  += -0.5 *einsum('mlde,abdilm,ec->abci', gs[o,o,v,v], tt, rd)
+    t  += 0.5 *einsum('lmde,di,ablm,ec->abci', gs[o,o,v,v], ts, td, rd)
+    t  += -einsum('lmde,dl,abim,ec->abci', gs[o,o,v,v], ts, td, rd)
+    R[1] += (t-einsum('abci->cbai',t)-einsum('abci->acbi',t))
+
+    t   = -einsum('lbid,al,dc->abci', gs[o,v,o,v], ts, rd)
+    t  += -0.5 *einsum('lbde,al,deci->abci', gs[o,v,v,v], ts, rt)
+    t  += einsum('lbde,adil,ec->abci', gs[o,v,v,v], td, rd)
+    t  += 0.5 *einsum('lmid,al,bm,dc->abci', gs[o,o,o,v], ts, ts, rd)
+    t  += -einsum('lbde,di,al,ec->abci', gs[o,v,v,v], ts, ts, rd)
+    t  += 0.25 *einsum('lmde,al,bm,deci->abci', gs[o,o,v,v], ts, ts, rt)
+    t  += -einsum('mlde,al,dbim,ec->abci', gs[o,o,v,v], ts, td, rd)
+    R[1] += (t-einsum('abci->baci',t)-einsum('abci->acbi',t)-
+         einsum('abci->cbai',t)+einsum('abci->bcai',t)+einsum('abci->cabi',t))
+
+
+    return R
+
