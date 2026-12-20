@@ -516,6 +516,177 @@ class eom(object):
             code += '\n\n' + tab + 'return E'
 
         return code
+
+'''
+    class providing Python code for double ionisation eom methods listed in 
+    directory {type_levels}. Called as either code('method') or as code('diagram
+    reference'). returns for 'method' a class variable {python} with keys for each block 
+    of the Hamiltonian. There is an extra argument 'optimize' which defaults to 'none'
+    but which can be set to 'optimal'|'greedy' reflecting the einsum options available
+    from the numpy function. Optionally the argument 'ion' can be set as '+' for ip and
+    '-' for ea, The method 'code_file(file)name) will write the code to the file.
+'''
+
+class di_eom(object):
+
+    def __init__(self, eom_type='ccsd', ion='ip', optimize='none'):
+        
+        type_levels = {'ccsd':      [['SDT', '1 + T_1 + \frac{1}{2} T_1 T_1 + T_1 T_2 + T_2' ], ['D', 'T']],
+                       'ccsd(+)':   [['SDTQ', '1 + T_1 + \frac{1}{2} T_1 T_1 + T_1 T_2 + T_2' ], ['D', 'T', 'Q']],
+                       'ccsdt(-)':  [['SDTQ', '1 + T_1 + \frac{1}{2} T_1 T_1 + T_1 T_2 + T_2 + T_3' ], ['D', 'T']],
+                       'ccsdt(+L)': [['SDTQ', '1 + T_1 + \frac{1}{2} T_1 T_1 + T_1 T_2 + T_2 + T_3' ], ['D', 'T', 'Q']],
+                       'ccsdt(+)':  [['SDTQ', '1 + T_1 + \frac{1}{2} T_1 T_1 + T_1 T_2 + T_2 + T_3 +' +
+                                              ' \frac{1}{2} T_2 T_2 + \frac{1}{2} T_1 T_1 T_2 + T_1 T_3'], ['D', 'T', 'Q']]}
+        
+        #intercept a diagram request
+        if '_' in eom_type:
+            self.python = self.code_diagram(eom_type)
+            return
+        
+        level = type_levels[eom_type][0]
+        self.python = {}
+
+        self.optimize = optimize
+
+        self.ade = []
+        for t in type_levels[eom_type][1]:
+            a = ade.expansion(order=t, level=level[0], series=level[1], eom='ee')
+            for block in range(2):
+                io = ade.ionisation(ion, a).method()
+                a.ade = io[:]
+            a.order_by_reference()
+            self.ade.append(a.ade)
+            
+        #rename
+        block_type = ['(3h-1p)', '(4h-2p)'] if ion == 'ip' else ['(1h-3p)', '(2h-4p)']
+        self.type = {'ccsd':'ccsd', 'ccsd(+)':'ccsd'+block_type[1], 'ccsdt(-)':'ccsdt'+block_type[0],
+                    'ccsdt(+L)':'ccsdt'+block_type[1], 'ccsdt(+)':'ccsdt'+block_type[1]}[eom_type]
+
+        self.python[eom_type[2:].upper()] = self.eom_ccsd(ion)
+
+    def format_line(self, line, cut_at):
+        #slice permutation line into maximum 'cut_at' lengths
+
+        #find all the einsums
+        positions = [m.start() for m in re.finditer('einsum', line)]+[len(line)]
+        sliced, tab = '', ''
+        
+        #loop until no einsums remain
+        while (line != ''):
+            if len(line) <= cut_at+1:
+                sliced += tab+line + '\n'
+                break
+
+            i = next((x for x, val in enumerate(positions) if val >= cut_at),0)-1
+            length = positions[i]
+            sliced += tab+line[:positions[i]] +'\n'
+
+            #re-adjust line and einsum positions for next slice
+            line = line[positions[i]:]
+            positions = [j-length for j in positions[i+1:]]
+
+            tab = '         '
+
+        return sliced.replace('+= ','+= (')[:-1]+')'
+    
+    def code_file(self, file):
+        #generate a file of all subroutines
+
+        with open(file, 'w', encoding="utf-8") as f:
+            for fn in self.python.keys():
+
+                f.writelines(self.python[fn])
+                f.write('\n\n')
+
+    def eom_ccsd(self, ion):
+        #convert 'r' form to block form
+        
+        tab = '    '
+        
+        level = '[2h-2p, 3h-3p, 4h-4p]'
+        if ion == 'ip': level = level.replace('-2p','').replace('3p','1p').replace('4p','2p')
+        if ion == 'ea': level = level.replace('2h-','').replace('3h','1h').replace('4h','2h')
+        if not '(4h-2p)' in self.type: level = level.replace(', 4h-2p','').replace(', 2h-4p','')
+        
+        code = 'global eom_' + self.type+'_d'+ion+'\n\n'
+        
+        #header
+        code += 'def eom_' + self.type +'_d'+ion+'(fs, gs, o, v, ts=None, td=None, tt=None, tq=None, \n'
+        code += '                              rs=None, rd=None, rt=None, rq=None):\n'
+        code += '\n' + tab + "'''\n" + tab + 'ADE generated level '+level+' on ' + time.strftime('%d %b %Y') + '\n'
+        code += tab + 'for eom method ' + self.type + '\n' + tab + "'''"
+        code += '\n\n' + tab + 'from numpy import einsum, zeros_like\n'
+
+        R = 'R = [None, None]'
+        if ('(4h-2p)' in self.type): R = R.replace(']', ', None]')
+        if ('(2h-4p)' in self.type): R = R.replace(']', ', None]')
+
+        code += '\n' + tab + R
+
+        permutations = [{'':''}, {'':''}]
+        if ('(4h-2p)' in self.type): permutations.append({'':''})
+        if ('(2h-4p)' in self.type): permutations.append({'':''})
+
+        block_header = '# 2h-2p Hamiltonian block|# 3h-3p Hamiltonian block|# 4h-4p Hamiltonian block'
+        if ion == 'ip':
+            block_header = (block_header.replace('-2p','').replace('3p','1p').replace('4p','2p'))
+        if ion == 'ea':
+            block_header = (block_header.replace('2h-','').replace('3h','1h').replace('4h','2h'))
+        block_header = block_header.split('|')
+
+        #loop over diagrams
+        for i, block in enumerate(self.ade):
+
+            sign = '  += '
+            primary_t = 't'
+            
+            #initialise permutation class
+            iterate = permute(['S', 'D', 'T', 'Q'][i])
+
+            for diagram in block:
+
+                permutation = diagram['permutation'].strip()
+                if not permutation in permutations[i].keys(): permutations[i][permutation] = ''
+
+                #if optimize == einsum_path get path from file
+                einsum_path = {'none': ')', 'optimal': ", optimize = 'optimal')", 'greedy': ", optimize = 'greedy')"}[self.optimize]
+                           
+                #primary code line
+                assignment = primary_t + sign
+                permutations[i][permutation] += '\n' + tab + assignment + diagram['code'].replace('np.','').replace(')', einsum_path)
+
+        for n, block in enumerate(permutations):
+            code += '\n\n' + tab + block_header[n]
+
+            code += '\n\n' + tab + 'R['+str(n)+'] = zeros_like('+['rs','rd','rt','rq'][n]+')'
+
+            for i, p in enumerate(block.keys()):
+                code += ''.join([x for x in block[p]]).replace('+=',' =',1)
+
+                r = 'R['+str(n)+']'
+
+                do_permutation = (p != '')
+                if do_permutation:
+
+                    iterate = permute(['D', 'T', 'Q'][n])
+                    iterate.do_encode(p)
+
+                    trans = self.format_line('\n' + tab + iterate.decode_term('', left=r), 90) + '\n'
+
+                    #adjust for ionisation tensor shapes
+                    if ion == 'ip':
+                        trans = trans.replace('abcd'[:(2+n)][-2:],'')
+                    if ion == 'ea':
+                        trans = trans.replace('ijkl'[:(2+n)][-2:],'')
+
+                    code += trans
+                else:
+                    if block[p].strip() != '': code += '\n'+tab+r+' += t\n'
+
+        code += '\n\n' + tab + 'return R'
+
+        return code
+
 '''
     Class providing restructuring of anti-symmetic tensors. an n x n anti-symmetric tensor contains
     only n(n-1)/2 unique elements rather than n*n. This class reduces and expands such a tensor
