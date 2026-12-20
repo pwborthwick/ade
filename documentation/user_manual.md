@@ -218,6 +218,15 @@ Examples. To generate an EOM-CCSDT-EA subroutine use ```eom('ccsdt', ion='ea', o
 
 This class is located in the _codegen_ file.
 
+#### di_eom(eom_type=str, ion=str, optimize=str)
+* eom_type - is a coupled-cluster method. This can be'ccsd', 'ccsd(+)', 'ccsdt(-)', 'ccsdt(+L)' or 'ccsdt(+)'. For ccsd (+) denotes inclusion of (4h-2p) for dip and (2h-4p) blocks, (-) denotes omission of those blocks in ccsdt (ie 2h, 3h-1p for dip) and (+L) denotes omission of $T_{2}^{2}$, $T_{1}^{2}T_{2}$ and $T_{1}T_{3}$ terms for ccsdt.
+* ion - dictates whether to run an electron excitation 'ee', an ionisation potential 'ip' or an electron affinity 'ea' calculation.
+* optimize - determines the form of the ```optimize=``` parameter on the einsum. Options are 'none', 'greedy' and 'optimal'.
+
+Examples. To generate an EOM-CCSDT(2h-4p)-DEA subroutine use ```di_eom('ccsdt(+)', ion='ea', optimize='greedy')```. This will produce for 'ip' and 'ea' a single subroutine called eom_ccsdt(2h-4p)_dea. The subroutines require parameters of the form ```def eom_ccsdt(2h-4p)_dea(fs, gs, o, v, ts=None, td=None, tt=None, tq=None, rs=None, rd=None, rt=None, rq=None):``` which are similar to the coupled-cluster case with the addition of the r-amplitudes. Details of the exact use can be found in __coderun_eom__ with examples of the subroutines produced by codegen's eom in the folder *code_files*.
+
+This class is located in the _codegen_ file.
+
 #### antisymmetrize_by_subspaces(tensor)
 * tensor - the numpy array to be anti-symmetrized.
 
