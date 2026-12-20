@@ -455,7 +455,9 @@ class expansion(object):
         #add r to terms on right
         if self.eom:
             terms = []
-            for series in range(2):
+            level = 2 if level == '' else len(level)
+            
+            for series in range(level):
                 for term in self.terms:
 
                     i = sum([i*(m+1) for m, i in enumerate(term[2])])
